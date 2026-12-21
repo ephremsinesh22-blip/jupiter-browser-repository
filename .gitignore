@@ -15,3 +15,10 @@ JupiterBrowser-*.exe
 
 # User-supplied console firmware must stay outside the public repository
 app/assets/emulatorjs/psx-bios/scph1001.bin
+
+# Local tools and large build-only sources
+.github-publish/
+cmake-4.4.3-windows-x86_64/
+ninja-win/
+node-v26.8.1-win-x64/
+third_party/

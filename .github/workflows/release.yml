@@ -4,6 +4,10 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      - ".gitignore"
+      - ".github/**"
+      - "README.md"
   workflow_dispatch:
 
 permissions:
