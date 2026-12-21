@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'">
+    <title>Jupiter Play</title>
+    <style>
+        html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #101218; color: #d9e1f2; font: 13px "Segoe UI", sans-serif; }
+        #canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; background: #101218; outline: none; }
+        #status { position: absolute; z-index: 2; left: 12px; top: 10px; max-width: calc(100% - 24px); padding: 6px 10px; border-radius: 7px; background: #101218cc; color: #e6edf8; pointer-events: none; }
+        #status:empty, #status[data-ready="true"] { display: none; }
+        #jupiter-tools { position: absolute; z-index: 4; top: 8px; right: 8px; display: flex; gap: 6px; }
+        #jupiter-tools button { border: 1px solid #61708b; border-radius: 7px; padding: 7px 10px; background: #1c2636ed; color: #f1f5fb; font: 600 12px "Segoe UI", sans-serif; cursor: pointer; }
+        #jupiter-tools button:hover { background: #2a3a54; }
+        #jupiter-tools button:disabled { opacity: .55; cursor: default; }
+    </style>
+</head>
+<body>
+    <div id="status" role="status" aria-live="polite">Starting Jupiter's built-in player…</div>
+    <nav id="jupiter-tools" aria-label="Jupiter game tools">
+        <button id="save-states" type="button" disabled>💾 Save States</button>
+        <button id="cheats" type="button" disabled>🎮 Cheats</button>
+    </nav>
+    <canvas id="canvas" oncontextmenu="event.preventDefault()" tabindex="0" aria-label="Game screen. Keyboard: arrows, Z, X, Enter, and Shift."></canvas>
+    <script>
+        const statusElement = document.getElementById("status");
+        const canvas = document.getElementById("canvas");
+        const saveStatesButton = document.getElementById("save-states");
+        const cheatsButton = document.getElementById("cheats");
+        const sendStatus = message => window.parent.postMessage({ type: "jupiter-player-status", message }, "*");
+        const systemLabels = { gb: "Game Boy", gbc: "Game Boy Color", gba: "Game Boy Advance" };
+        let emulatorReady = false;
+        let pendingGame = null;
+        let loadingGame = false;
+        let selectedSystemLabel = "Game Boy Advance";
+
+        function focusGameCanvas() {
+            if (!emulatorReady) return;
+            canvas.tabIndex = 0;
+            try { canvas.focus({ preventScroll: true }); }
+            catch { canvas.focus(); }
+        }
+
+        // Keyboard events go to the focused browsing context. Jupiter loads
+        // games by dispatching a file-drop event, so the canvas must be focused
+        // explicitly instead of waiting for the player to click the screen.
+        window.addEventListener("focus", focusGameCanvas);
+        canvas.addEventListener("pointerdown", focusGameCanvas);
+
+        window.Module = {
+            preRun: [],
+            postRun: [() => {
+                emulatorReady = true;
+                statusElement.dataset.ready = "true";
+                statusElement.textContent = "";
+                saveStatesButton.disabled = false;
+                cheatsButton.disabled = false;
+                sendStatus(`${selectedSystemLabel} core is ready.`);
+                focusGameCanvas();
+                loadPendingGame();
+            }],
+            print: (...args) => console.log(...args),
+            printErr: (...args) => console.error(...args),
+            canvas,
+            setStatus: message => {
+                if (!message || message === "All downloads complete.") return;
+                statusElement.dataset.ready = "false";
+                statusElement.textContent = message;
+            }
+        };
+
+        async function loadPendingGame() {
+            if (!emulatorReady || !pendingGame || loadingGame) return;
+            loadingGame = true;
+            const game = pendingGame;
+            pendingGame = null;
+            try {
+                statusElement.dataset.ready = "false";
+                statusElement.textContent = `Loading ${game.gameName}…`;
+                sendStatus(`Loading ${game.gameName} in Jupiter's ${selectedSystemLabel} core…`);
+                const response = await fetch(game.gameUrl, { cache: "no-store", credentials: "same-origin" });
+                if (!response.ok) throw new Error(`Could not read the selected game (${response.status}).`);
+                const bytes = await response.arrayBuffer();
+                const file = new File([bytes], game.gameName, { type: "application/octet-stream" });
+                const transfer = new DataTransfer();
+                transfer.items.add(file);
+                const bounds = canvas.getBoundingClientRect();
+                canvas.dispatchEvent(new DragEvent("drop", {
+                    bubbles: true,
+                    cancelable: true,
+                    clientX: bounds.left + bounds.width / 2,
+                    clientY: bounds.top + bounds.height / 2,
+                    dataTransfer: transfer
+                }));
+                requestAnimationFrame(focusGameCanvas);
+                window.setTimeout(focusGameCanvas, 200);
+                statusElement.dataset.ready = "true";
+                statusElement.textContent = "";
+                sendStatus(`${game.gameName} loaded in Jupiter's ${selectedSystemLabel} core. Keyboard: arrows, Z/X, Enter, Shift.`);
+            } catch (error) {
+                statusElement.dataset.ready = "false";
+                statusElement.textContent = error.message || "Could not load the game.";
+                sendStatus(`Jupiter ${selectedSystemLabel} error: ${statusElement.textContent}`);
+            } finally {
+                loadingGame = false;
+                if (pendingGame) loadPendingGame();
+            }
+        }
+
+        window.addEventListener("message", event => {
+            if (event.source !== window.parent) return;
+            if (event.data?.type === "jupiter-open-save-states" && Module.calledRun) {
+                Module.ccall("jupiter_open_save_states");
+                return;
+            }
+            if (event.data?.type === "jupiter-open-cheats" && Module.calledRun) {
+                Module.ccall("jupiter_open_cheats");
+                return;
+            }
+            // Jupiter's main window is a file:// renderer (opaque origin), so
+            // authenticate the direct parent window and the local ROM URL.
+            if (event.data?.type !== "jupiter-load-rom") return;
+            selectedSystemLabel = systemLabels[String(event.data.system || "")] || "Game Boy Advance";
+            let gameUrl;
+            try { gameUrl = new URL(String(event.data.gameUrl || "")); } catch { return; }
+            if (gameUrl.origin !== window.location.origin || !/^\/rom\/[a-f0-9]{48}(?:\/[A-Za-z0-9_.-]{1,80})?$/.test(gameUrl.pathname)) return;
+            const gameName = String(event.data.gameName || "Game.gba").slice(0, 180);
+            pendingGame = { gameUrl: gameUrl.href, gameName };
+            loadPendingGame();
+        });
+
+        saveStatesButton.addEventListener("click", () => {
+            if (Module.calledRun) Module.ccall("jupiter_open_save_states");
+        });
+        cheatsButton.addEventListener("click", () => {
+            if (Module.calledRun) Module.ccall("jupiter_open_cheats");
+        });
+
+        window.addEventListener("error", event => {
+            if (event.message) sendStatus(`Jupiter ${selectedSystemLabel} error: ${event.message}`);
+        });
+        window.addEventListener("unhandledrejection", event => {
+            const message = event.reason?.message || event.reason;
+            if (message) sendStatus(`Jupiter ${selectedSystemLabel} error: ${message}`);
+        });
+    </script>
+    <script async src="SkyEmu.js"></script>
+</body>
+</html>

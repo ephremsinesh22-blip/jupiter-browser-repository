@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self';">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Jupiter Browser Profiles</title>
+    <style>
+        :root { color-scheme: dark; font-family: Arial, sans-serif; background: #171d20; color: #f6eee4; }
+        * { box-sizing: border-box; }
+        body { min-height: 100vh; margin: 0; padding: 30px 24px; background: radial-gradient(ellipse at 12% 0%, #c8754d88 0, transparent 42%), radial-gradient(ellipse at 100% 95%, #20a9b544 0, transparent 45%), radial-gradient(ellipse at 70% 5%, #eab57433 0, transparent 35%), #171d20; }
+        main { width: min(440px, 100%); margin: 0 auto; }
+        .brand { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 12px 0 28px; }
+        .logo { width: 66px; height: 66px; display: block; object-fit: contain; filter: drop-shadow(0 6px 16px #080b0b88); }
+        h1 { margin: 0; font-size: 24px; letter-spacing: -.03em; }
+        .subtitle { margin: 5px 0 0; color: #c5b7a7; font-size: 13px; }
+        .panel { padding: 22px; border: 1px solid #bd785d77; border-radius: 16px; background: linear-gradient(145deg, #302927, #202a2b 80%); box-shadow: 0 18px 50px #0006, inset 0 1px #ffe2bf18; }
+        h2 { margin: 0 0 14px; font-size: 19px; }
+        #profileList { display: grid; gap: 8px; margin-bottom: 16px; }
+        .profile-entry { width: 100%; padding: 12px 14px; border: 1px solid #805b4e; border-radius: 10px; color: inherit; background: #292a28; text-align: left; font: inherit; cursor: pointer; transition: border-color .15s, background .15s; }
+        .profile-entry:hover, .profile-entry.selected { border-color: #eab574; background: linear-gradient(100deg, #573c31, #244246); }
+        .profile-entry span { display: block; color: #c8b9aa; margin-top: 3px; font-size: 12px; }
+        label { display: grid; gap: 7px; margin: 12px 0; color: #e3d5c6; font-size: 13px; font-weight: 700; }
+        input { width: 100%; height: 42px; padding: 0 12px; border: 1px solid #71584d; border-radius: 8px; outline: none; color: #fffaf3; background: #191f20; font: inherit; }
+        input:focus { border-color: #eab574; box-shadow: 0 0 0 3px #eab5742e; }
+        .actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 16px; }
+        .action { min-height: 40px; padding: 0 15px; border: 0; border-radius: 8px; color: #1e2222; background: linear-gradient(105deg, #eab574, #d47a51); box-shadow: 0 4px 14px #cf815233; font: inherit; font-weight: 700; cursor: pointer; }
+        .action:hover { filter: brightness(1.1); }
+        .action.secondary { border: 1px solid #3e9ea0; color: #d7f2e8; background: linear-gradient(110deg, #23484a, #263535); box-shadow: none; }
+        .action:disabled { opacity: .55; cursor: wait; }
+        .status { min-height: 18px; margin: 12px 0 0; color: #f0bd83; font-size: 13px; }
+        .privacy { margin: 16px 2px 0; color: #c2b9ae; font-size: 12px; line-height: 1.55; }
+        .privacy strong { color: #f0c995; }
+        [hidden] { display: none !important; }
+        @media (max-height: 650px) { body { padding-top: 14px; } .brand { margin: 0 0 16px; } .panel { padding: 16px; } }
+    </style>
+</head>
+<body>
+    <main>
+        <header class="brand"><img class="logo" src="assets/jupiter-logo.svg" alt="Jupiter Browser logo"><div><h1>Jupiter Browser</h1><p class="subtitle">Choose your browser profile</p></div></header>
+        <section class="panel" aria-labelledby="profileHeading">
+            <h2 id="profileHeading">Who’s browsing?</h2>
+            <div id="profileList" aria-label="Profiles"></div>
+            <form id="unlockForm" hidden>
+                <label for="unlockPassword">Profile password<input id="unlockPassword" type="password" autocomplete="current-password" maxlength="128" required></label>
+                <div class="actions"><button class="action" type="submit">Open profile</button></div>
+            </form>
+            <form id="createForm" hidden>
+                <label for="profileName">Profile name<input id="profileName" type="text" autocomplete="off" maxlength="32" required></label>
+                <label for="newPassword">Create password<input id="newPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
+                <label for="confirmPassword">Confirm password<input id="confirmPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
+                <div class="actions"><button class="action" type="submit">Create and open</button><button id="cancelCreate" class="action secondary" type="button">Cancel</button></div>
+            </form>
+            <div id="profileActions" class="actions" hidden><button id="addProfile" class="action secondary" type="button">＋ Add profile</button></div>
+            <p id="status" class="status" role="status" aria-live="polite"></p>
+        </section>
+        <p class="privacy"><strong>Encrypted profile storage:</strong> Jupiter encrypts each profile’s browser data with its password while the profile is locked or Jupiter is closed. While it is open, Chromium needs a decrypted working copy on this PC; Jupiter encrypts it again when you switch profiles or close the browser. If final encryption fails or Jupiter is force-closed, a temporary decrypted recovery copy is kept until its encrypted checkpoint succeeds. Downloads default to that profile’s private folder, but you can choose another save location. There is no password reset; if the password is forgotten, that profile’s encrypted data cannot be recovered.</p>
+    </main>
+    <script src="profiles.js"></script>
+</body>
+</html>

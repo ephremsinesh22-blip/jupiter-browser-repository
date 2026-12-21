@@ -1,0 +1,121 @@
+{
+  "name": "jupiterbrowser",
+  "version": "1.1.120",
+  "description": "Jupiter Browser - a customizable Chromium desktop browser",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win nsis",
+    "dist:installer": "node build-installer.cjs",
+    "dist:linux": "electron-builder --linux AppImage deb",
+    "dist:mac": "electron-builder --mac dmg zip"
+  },
+  "devDependencies": {
+    "electron": "^44.3.0",
+    "electron-builder": "^26.15.3"
+  },
+  "allowScripts": {
+    "electron-winstaller@5.4.0": true
+  },
+  "build": {
+    "appId": "com.jupiterbrowser.desktop",
+    "productName": "Jupiter Browser",
+    "asar": true,
+    "directories": {
+      "output": "../dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "profiles-preload.js",
+      "profiles.js",
+      "profiles.html",
+      "renderer.js",
+      "settings.js",
+      "games.js",
+      "storage-bootstrap.js",
+      "index.html",
+      "styles.css",
+      "assets/**/*",
+      "!assets/optional-emulators/**/*",
+      "!assets/optional-emulator-sources/**/*",
+      "!assets/homebrew-roms/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "assets/optional-emulator-sources",
+        "to": "Emulator-Licenses-Sources"
+      },
+      {
+        "from": "assets/homebrew-roms",
+        "to": "Homebrew-ROMs"
+      }
+    ],
+    "win": {
+      "icon": "assets/jupiter-icon.ico",
+      "extraResources": [
+        {
+          "from": "assets/optional-emulators",
+          "to": "Emulators"
+        }
+      ],
+      "target": [
+        "nsis"
+      ],
+      "artifactName": "JupiterBrowser-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "installerIcon": "assets/jupiter-icon.ico",
+      "uninstallerIcon": "assets/jupiter-icon.ico"
+    },
+    "portable": {
+      "artifactName": "JupiterBrowser-${version}-portable.${ext}"
+    },
+    "mac": {
+      "icon": "assets/jupiter-icon.png",
+      "extraResources": [
+        {
+          "from": "assets/optional-emulator-sources",
+          "to": "Emulator-Licenses-Sources"
+        },
+        {
+          "from": "assets/homebrew-roms",
+          "to": "Homebrew-ROMs"
+        }
+      ],
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "artifactName": "JupiterBrowser-${version}-${arch}.${ext}"
+    },
+    "linux": {
+      "icon": "assets/jupiter-icon.png",
+      "category": "Network;WebBrowser",
+      "extraResources": [
+        {
+          "from": "assets/optional-emulator-sources",
+          "to": "Emulator-Licenses-Sources"
+        },
+        {
+          "from": "assets/homebrew-roms",
+          "to": "Homebrew-ROMs"
+        }
+      ],
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "artifactName": "JupiterBrowser-${version}-${arch}.${ext}"
+    }
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  }
+}

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">Jupiter Browser</title>
+  <defs>
+    <radialGradient id="planet" cx="34%" cy="20%" r="90%">
+      <stop offset="0" stop-color="#ffe6b5"/>
+      <stop offset=".58" stop-color="#eab574"/>
+      <stop offset="1" stop-color="#b95d43"/>
+    </radialGradient>
+    <linearGradient id="orbit" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#a4f1df"/>
+      <stop offset="1" stop-color="#20a9b5"/>
+    </linearGradient>
+    <clipPath id="planetClip"><circle cx="128" cy="128" r="103"/></clipPath>
+  </defs>
+
+  <!-- Open orbital silhouette on a transparent canvas. -->
+  <path d="M13 164 C57 83 187 48 243 104" fill="none" stroke="#123945" stroke-width="22" stroke-linecap="round" opacity=".28"/>
+  <path d="M13 164 C57 83 187 48 243 104" fill="none" stroke="url(#orbit)" stroke-width="14" stroke-linecap="round"/>
+
+  <circle cx="128" cy="132" r="105" fill="#713f35" opacity=".2"/>
+  <circle cx="128" cy="128" r="103" fill="url(#planet)" stroke="#fff0d3" stroke-width="3"/>
+  <g clip-path="url(#planetClip)">
+    <path d="M18 47 C76 31 178 32 239 49 L239 76 C174 62 81 64 18 83Z" fill="#d98d5d"/>
+    <path d="M17 78 C79 60 177 63 240 79 L240 107 C177 95 78 96 17 116Z" fill="#aa503d"/>
+    <path d="M15 111 C78 92 178 94 241 109 L241 138 C179 126 77 128 15 150Z" fill="#f6d49e"/>
+    <path d="M14 145 C78 126 178 127 242 141 L242 170 C178 160 77 163 14 184Z" fill="#d17b50"/>
+    <path d="M13 180 C79 160 178 159 243 173 L243 204 C177 194 77 200 13 222Z" fill="#a94f3d"/>
+    <path d="M23 73 C82 86 165 82 224 69" fill="none" stroke="#ffe8c2" stroke-width="5" opacity=".44"/>
+    <path d="M20 148 C86 132 163 134 229 145" fill="none" stroke="#fff0d4" stroke-width="5" opacity=".72"/>
+    <ellipse cx="171" cy="157" rx="25" ry="16" transform="rotate(-13 171 157)" fill="#b94737" stroke="#f4bd88" stroke-width="3"/>
+    <path d="M153 157 C164 149 179 150 189 154" fill="none" stroke="#dc7853" stroke-width="3" opacity=".85"/>
+  </g>
+  <path d="M57 61 C82 34 123 21 160 29" fill="none" stroke="#fff5df" stroke-width="5" stroke-linecap="round" opacity=".68"/>
+
+  <!-- Front part of the orbit wraps around the lower hemisphere. -->
+  <path d="M13 164 C63 222 186 220 243 104" fill="none" stroke="#123945" stroke-width="22" stroke-linecap="round" opacity=".28"/>
+  <path d="M13 164 C63 222 186 220 243 104" fill="none" stroke="url(#orbit)" stroke-width="14" stroke-linecap="round"/>
+
+  <circle cx="31" cy="64" r="5" fill="#fff0c5"/>
+  <circle cx="226" cy="49" r="4" fill="#fff0c5" opacity=".9"/>
+</svg>

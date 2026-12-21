@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+
+    <meta http-equiv="Content-Security-Policy"
+          content="
+              default-src 'self';
+              style-src 'self' 'unsafe-inline';
+              script-src 'self';
+              connect-src 'self';
+              frame-src 'self' about: data: http://127.0.0.1:*;
+              child-src 'self' https: http:;
+          ">
+
+    <title>Jupiter Browser</title>
+
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body class="theme-jupiter">
+
+    <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+        <symbol id="icon-back" viewBox="0 0 24 24"><path d="M19 12H5m0 0 7-7m-7 7 7 7"/></symbol>
+        <symbol id="icon-forward" viewBox="0 0 24 24"><path d="M5 12h14m0 0-7-7m7 7-7 7"/></symbol>
+        <symbol id="icon-reload" viewBox="0 0 24 24"><path d="M20 7v5h-5M4.8 9A7.5 7.5 0 0 1 18 6.5L20 12M4 17v-5h5m10.2 3A7.5 7.5 0 0 1 6 17.5L4 12"/></symbol>
+        <symbol id="icon-bookmark" viewBox="0 0 24 24"><path d="m12 3.7 2.55 5.16 5.7.83-4.13 4.02.98 5.67L12 16.7l-5.1 2.68.98-5.67-4.13-4.02 5.7-.83L12 3.7Z"/></symbol>
+        <symbol id="icon-shield" viewBox="0 0 24 24"><path d="M12 3 20 6v5.5c0 4.6-3.2 7.7-8 9.5-4.8-1.8-8-4.9-8-9.5V6l8-3Z"/><path d="m8.5 12 2.3 2.3 4.8-5"/></symbol>
+        <symbol id="icon-settings" viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 13.5 1.3 1-1.5 2.6-1.6-.6a7.8 7.8 0 0 1-1.7 1l-.3 1.7h-3l-.3-1.7a7.8 7.8 0 0 1-1.7-1l-1.6.6-1.5-2.6 1.3-1a7.2 7.2 0 0 1 0-2l-1.3-1L7 7.9l1.6.6a7.8 7.8 0 0 1 1.7-1l.3-1.7h3l.3 1.7a7.8 7.8 0 0 1 1.7 1l1.6-.6 1.5 2.6-1.3 1a7.2 7.2 0 0 1 0 2Z"/></symbol>
+        <symbol id="icon-download" viewBox="0 0 24 24"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M5 18v3h14v-3"/></symbol>
+        <symbol id="icon-arcade" viewBox="0 0 24 24"><path d="M7 7.5h10a4 4 0 0 1 3.8 3l1.1 4.2a2.6 2.6 0 0 1-4.2 2.6l-2.2-1.8h-7l-2.2 1.8a2.6 2.6 0 0 1-4.2-2.6l1.1-4.2a4 4 0 0 1 3.8-3Z"/><path d="M7 10.5v4m-2-2h4m7-1h.01M18 14h.01"/><circle cx="17.5" cy="11.5" r="1.4"/><circle cx="13" cy="15.5" r=".8"/></symbol>
+        <symbol id="icon-rom" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M8 9v6m-3-3h6m5-2h.01M18 14h.01"/><circle cx="16" cy="10" r="1"/><circle cx="18" cy="14" r="1"/></symbol>
+        <symbol id="game-dino" viewBox=".5 2 48 48"><path d="M9 35h31M13 32v-8l5-4h10l4 4h6v9M18 20v-5h7l4 5m-8 5h.01M18 32l-2 5m16-5 2 5"/></symbol>
+        <symbol id="game-surf" viewBox="0 2 48 48"><path d="M5 32c4-4 8-4 12 0s8 4 12 0 8-4 14 0M7 39c4-3 8-3 12 0s8 3 12 0 8-3 12 0M15 23c6-7 14-9 22-8-2 8-7 13-16 15l-6-7Z"/><circle cx="17" cy="13" r="2"/></symbol>
+        <symbol id="game-orbit" viewBox="0 -.5 48 48"><path d="M24 7c-5 5-7 12-7 21l7-4 7 4c0-9-2-16-7-21ZM17 20l-7 8 7 2m14-10 7 8-7 2M20 32l-2 8 6-3 6 3-2-8"/><circle cx="24" cy="18" r="2.5"/><circle cx="9" cy="12" r="1"/><circle cx="39" cy="15" r="1"/></symbol>
+        <symbol id="game-snake" viewBox="0 0 48 48"><path d="M22 13h8a6 6 0 0 1 0 12H20a6 6 0 0 0 0 12h17" stroke-width="3.6"/><circle cx="17" cy="13" r="5.5"/><circle cx="18" cy="12" r="1" fill="currentColor" stroke="none"/><path d="M12 13H8m4 0-3-2m3 2-3 2" stroke-width="1.8"/></symbol>
+        <symbol id="game-breakout" viewBox=".5 -.5 48 48"><path d="M8 8h9v7H8zm12 0h9v7h-9zm12 0h9v7h-9ZM8 18h9v7H8zm12 0h9v7h-9zm12 0h9v7h-9ZM24 31l4-4 4 4m-17 8h22"/></symbol>
+        <symbol id="game-pong" viewBox="0 0 48 48"><g fill="currentColor" stroke="none"><rect x="6" y="14" width="5" height="20" rx="2.5"/><rect x="37" y="14" width="5" height="20" rx="2.5"/><circle cx="24" cy="24" r="4"/><rect x="23.2" y="6" width="1.6" height="4" rx=".8"/><rect x="23.2" y="14" width="1.6" height="4" rx=".8"/><rect x="23.2" y="30" width="1.6" height="4" rx=".8"/><rect x="23.2" y="38" width="1.6" height="4" rx=".8"/></g></symbol>
+        <symbol id="game-blocks" viewBox="0 0 48 48"><path d="M8 8h10v10H8zm11 0h10v10H19zm11 0h10v10H30zM19 19h10v10H19zm11 0h10v10H30zM8 30h10v10H8zm11 0h10v10H19zm11 0h10v10H30z"/></symbol>
+        <symbol id="game-2048" viewBox="0 0 48 48"><rect x="6" y="6" width="17" height="17" rx="3"/><rect x="25" y="6" width="17" height="17" rx="3"/><rect x="6" y="25" width="17" height="17" rx="3"/><rect x="25" y="25" width="17" height="17" rx="3"/><g fill="currentColor" stroke="none" font-family="Arial, sans-serif" font-size="11" font-weight="700" text-anchor="middle"><text x="14.5" y="18">2</text><text x="33.5" y="18">0</text><text x="14.5" y="37">4</text><text x="33.5" y="37">8</text></g></symbol>
+        <symbol id="game-memory" viewBox="0 0 48 48"><rect x="6" y="11" width="15" height="26" rx="3"/><rect x="27" y="11" width="15" height="26" rx="3"/><path d="m13.5 19 2.5 2.5-2.5 2.5-2.5-2.5Zm21 0 2.5 2.5-2.5 2.5-2.5-2.5Z"/></symbol>
+        <symbol id="game-word" viewBox="0 -1.5 48 48"><rect x="5" y="7" width="10" height="10" rx="2"/><rect x="19" y="7" width="10" height="10" rx="2"/><rect x="33" y="7" width="10" height="10" rx="2"/><rect x="5" y="21" width="10" height="10" rx="2"/><rect x="19" y="21" width="10" height="10" rx="2"/><rect x="33" y="21" width="10" height="10" rx="2"/><path d="M10 36h28"/></symbol>
+        <symbol id="game-mines" viewBox="0 1 48 48"><circle cx="24" cy="25" r="11"/><path d="M24 6v5m0 28v4M5 25h5m28 0h5M11 12l4 4m18 18 4 4m0-26-4 4m-18 18-4 4"/><circle cx="20" cy="21" r="2"/></symbol>
+        <symbol id="game-tic" viewBox="0 0 48 48"><path d="M18 6v36M30 6v36M6 18h36M6 30h36M9.5 9.5l5 5m0-5-5 5"/><circle cx="36" cy="36" r="4.5"/></symbol>
+        <symbol id="game-reaction" viewBox="1 0 48 48"><path d="M27 5 12 27h10l-2 16 16-24H25l2-14Z"/></symbol>
+        <symbol id="game-simon" viewBox="0 0 48 48"><path d="M24 6v36M6 24h36"/><path d="M9 9a15 15 0 0 1 12-3v15H6a15 15 0 0 1 3-12Zm30 0a15 15 0 0 0-12-3v15h15a15 15 0 0 0-3-12ZM9 39a15 15 0 0 0 12 3V27H6a15 15 0 0 0 3 12Zm30 0a15 15 0 0 1-12 3V27h15a15 15 0 0 1-3 12Z"/></symbol>
+    </svg>
+
+    <!-- =========================
+         TABS
+    ========================== -->
+    <div id="tabsBar">
+
+        <div id="tabs"></div>
+
+        <button id="newTab" title="New Tab">+</button>
+
+    </div>
+
+
+    <!-- =========================
+         TOOLBAR
+    ========================== -->
+    <div id="toolbar">
+
+
+        <button class="nav-button" id="backButton" title="Back" aria-label="Back"><svg class="ui-icon"><use href="#icon-back"/></svg></button>
+
+        <button class="nav-button" id="forwardButton" title="Forward" aria-label="Forward"><svg class="ui-icon"><use href="#icon-forward"/></svg></button>
+
+        <button class="nav-button" id="reloadButton" title="Reload" aria-label="Reload"><svg class="ui-icon"><use href="#icon-reload"/></svg></button>
+        <button id="edgeButton" title="Open this page in Microsoft Edge">Edge</button>
+        <button class="nav-button" id="gamesButton" type="button" title="Offline games" aria-label="Offline games"><svg class="ui-icon arcade-icon"><use href="#icon-arcade"/></svg></button>
+        <button class="nav-button code-editor-toolbar-button" id="codeEditorButton" type="button" title="Offline code editor" aria-label="Offline code editor"><img class="code-editor-icon" src="assets/jupiter-studio.svg" alt="" aria-hidden="true"></button>
+
+        <input
+            id="addressBar"
+            type="text"
+            placeholder="Search or enter website address"
+            autocomplete="off"
+            spellcheck="false"
+        >
+
+        <button class="nav-button" id="bookmarkCurrentButton" title="Add this page to bookmarks" aria-label="Add this page to bookmarks"><svg class="ui-icon"><use href="#icon-bookmark"/></svg></button>
+        <button class="site-compatibility-button" id="siteCompatibilityButton" type="button" title="Reload this site with ad and tracker blocking bypassed" aria-label="Reload this site with ad and tracker blocking bypassed">Fix</button>
+        <button class="nav-button ad-block-on" id="adBlockButton" title="Ad blocker is on" aria-label="Turn ad blocker off"><svg class="ui-icon"><use href="#icon-shield"/></svg></button>
+        <button class="tracker-activity-button" id="trackerActivityButton" type="button" title="View known tracker requests blocked on this page" aria-label="View known tracker requests blocked on this page" disabled><span class="tracker-activity-symbol" aria-hidden="true">◉</span><span id="trackerActivityCount">0</span></button>
+
+        <button id="relaunchUpdateButton" class="update-relaunch-button" type="button" hidden>Relaunch to update</button>
+        <button class="nav-button" id="settingsButton" title="Settings" aria-label="Settings"><svg class="ui-icon"><use href="#icon-settings"/></svg></button>
+        <button class="nav-button profile-button" id="profileButton" type="button" title="Switch profile" aria-label="Switch profile"><svg class="profile-button-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="3.4"/><path d="M5.5 20c.5-3.5 2.8-5.5 6.5-5.5s6 2 6.5 5.5"/></svg></button>
+        <button class="nav-button downloads-button" id="downloadsButton" type="button" title="Downloads" aria-label="Downloads"><svg class="ui-icon"><use href="#icon-download"/></svg><span id="downloadCount" hidden></span></button>
+
+    </div>
+
+    <nav id="bookmarksBar" aria-label="Bookmarks bar">
+        <div id="bookmarkItems"></div>
+        <button id="addBookmarkButton" title="Add bookmark" aria-label="Add bookmark">+</button>
+    </nav>
+
+
+    <!-- =========================
+         HOME PAGE
+    ========================== -->
+    <main id="homePage">
+
+        <div class="home-content">
+
+            <img class="jupiter-logo" src="assets/jupiter-logo.svg" alt="Jupiter Browser logo">
+
+            <h1>Jupiter Browser</h1>
+
+            <p>
+                One place for your everyday web.
+            </p>
+
+            <div class="home-search-container">
+
+                <input
+                    id="homeSearch"
+                    type="text"
+                    placeholder="Search the web or enter a website address"
+                    autocomplete="off"
+                    spellcheck="false"
+                >
+
+                <button id="homeSearchButton">
+                    Search
+                </button>
+
+            </div>
+
+            <button id="openGamesButton" class="games-home-button" type="button"><svg class="ui-icon"><use href="#icon-arcade"/></svg> Play offline games</button>
+            <button id="openCodeEditorButton" class="homeButton code-editor-home-button" type="button"><img class="code-editor-icon" src="assets/jupiter-studio.svg" alt="" aria-hidden="true"> Open offline code editor</button>
+
+            <section class="shortcuts-section" aria-labelledby="shortcutsHeading">
+                <div class="shortcuts-heading">
+                    <h2 id="shortcutsHeading">Shortcuts</h2>
+                    <button id="addShortcutButton" class="homeButton" type="button">+ Add shortcut</button>
+                </div>
+                <nav id="quickLinks" class="quick-links" aria-label="Start page shortcuts"></nav>
+            </section>
+
+        </div>
+
+    </main>
+
+
+    <!-- =========================
+         OFFLINE CODE EDITOR
+    ========================== -->
+    <main id="codeEditorPage" style="display: none;">
+        <div class="code-editor-shell">
+            <header class="code-editor-header">
+                <div>
+                    <p class="games-eyebrow">WORKS WITHOUT INTERNET</p>
+                    <h1>Jupiter Studio</h1>
+                    <p>Edit code locally, preview web projects, and run Python, C, C++, or Java with tools installed on this PC.</p>
+                </div>
+                <div class="code-editor-actions">
+                    <input id="codeEditorFilename" type="text" value="jupiter-project.html" aria-label="File name" maxlength="120">
+                    <select id="codeEditorLanguage" aria-label="Editor language">
+                        <option value="html">HTML</option>
+                        <option value="javascript">JavaScript</option>
+                        <option value="css">CSS</option>
+                        <option value="json">JSON</option>
+                        <option value="c">C</option>
+                        <option value="cpp">C++</option>
+                        <option value="java">Java</option>
+                        <option value="python">Python</option>
+                        <option value="pygame">Pygame (Python)</option>
+                        <option value="text">Plain text</option>
+                    </select>
+                    <button id="codeEditorResetStarter" class="homeButton" type="button">Reset starter</button>
+                    <button id="codeEditorInstallPygame" class="homeButton" type="button" hidden>Install pygame-ce</button>
+                    <button id="codeEditorInstallClassicPygame" class="homeButton" type="button" hidden>Install pygame</button>
+                    <button id="codeEditorOpen" class="homeButton" type="button">Open file…</button>
+                    <button id="codeEditorSave" class="homeButton" type="button">Save file…</button>
+                    <button id="codeEditorRun" class="rom-launch-button" type="button">▶ Run preview</button>
+                </div>
+            </header>
+            <p id="codeEditorStatus" class="code-editor-status" role="status" aria-live="polite">Web previews run in an offline sandbox. Python runs locally using an installed Python 3. Run code only if you trust it; it has the same access to files and network as your OS account.</p>
+            <div class="code-editor-workspace">
+                <section class="code-editor-pane" aria-label="Code editor">
+                    <div class="code-editor-pane-title"><strong>Editor</strong><span>Ctrl+S to save · Ctrl+Enter to run / preview</span></div>
+                    <textarea id="codeEditorSource" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Source code"></textarea>
+                </section>
+                <section class="code-editor-pane code-preview-pane" aria-label="Code preview">
+                    <div class="code-editor-pane-title"><strong>Preview / output</strong><span id="codeEditorOutputMode">Offline sandbox</span></div>
+                    <pre id="codeEditorTextOutput" class="code-editor-text-output" hidden></pre>
+                    <div id="codeEditorJsonOutput" class="code-editor-json-output" hidden></div>
+                    <iframe id="codeEditorPreview" title="Offline code preview" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>
+                </section>
+            </div>
+        </div>
+    </main>
+
+
+    <!-- =========================
+         JUPITER EASTER EGGS
+    ========================== -->
+    <main id="jupiterEasterPage" style="display: none;">
+        <div class="easter-shell">
+            <img src="assets/jupiter-logo.svg" alt="" aria-hidden="true">
+            <p class="games-eyebrow">A LITTLE HIDDEN ORBIT</p>
+            <h1>You found Jupiter’s Easter eggs</h1>
+            <p>This page works offline. Try the Konami code, or click Jupiter’s home logo seven times.</p>
+            <div class="easter-actions">
+                <button id="cosmicModeButton" class="rom-launch-button" type="button">✨ Start cosmic mode</button>
+                <button id="moonFactButton" class="homeButton" type="button">🌙 Reveal a moon fact</button>
+            </div>
+            <p id="easterEggMessage" role="status" aria-live="polite">There are a few surprises hidden around the browser.</p>
+        </div>
+    </main>
+
+
+    <!-- =========================
+         PAGE LOAD ERROR
+    ========================== -->
+    <main id="pageError" style="display: none;" aria-live="polite">
+        <div class="page-error-card">
+            <div class="page-error-mark">
+                <img class="page-error-logo" src="assets/jupiter-logo.svg" alt="" aria-hidden="true">
+                <span id="pageErrorIcon" class="page-error-icon" aria-hidden="true">!</span>
+            </div>
+            <p class="page-error-eyebrow">JUPITER COULDN'T OPEN THIS PAGE</p>
+            <h1 id="pageErrorTitle">This page didn’t load</h1>
+            <p id="pageErrorMessage" class="page-error-message">Check the address or your connection, then try again.</p>
+            <p id="pageErrorHost" class="page-error-host"></p>
+            <section class="page-error-resolution" aria-labelledby="pageErrorResolutionHeading">
+                <h2 id="pageErrorResolutionHeading">What you can try</h2>
+                <ol id="pageErrorSteps"></ol>
+            </section>
+            <details class="page-error-details">
+                <summary>Technical details</summary>
+                <code id="pageErrorCode"></code>
+            </details>
+            <div class="page-error-actions">
+                <button id="retryPageError" class="homeButton page-error-primary" type="button">Try again</button>
+                <button id="playGamesWhileWaiting" class="homeButton page-error-games" type="button"><svg class="ui-icon"><use href="#icon-arcade"/></svg> Play games while you wait</button>
+            </div>
+        </div>
+    </main>
+
+
+    <!-- =========================
+         OFFLINE GAMES
+    ========================== -->
+    <main id="gamesPage" style="display: none;">
+        <div class="games-shell">
+            <header class="games-header">
+                <div>
+                    <p class="games-eyebrow">READY WITHOUT INTERNET</p>
+                    <h1>Jupiter Arcade</h1>
+                    <p>Play while your connection comes back, including Jupiter originals inspired by classic browser offline games.</p>
+                </div>
+                <span class="games-offline-badge"><i></i> Offline ready</span>
+            </header>
+
+            <section id="offlineNotice" class="offline-notice" role="status" aria-live="polite" hidden>
+                <div>
+                    <strong>That page could not connect.</strong>
+                    <p id="offlineMessage">Play a game while Jupiter waits for the connection.</p>
+                </div>
+                <button id="retryOfflineButton" class="homeButton" type="button" hidden>Try again</button>
+                <button id="dismissOfflineNotice" class="offline-dismiss" type="button" aria-label="Dismiss message">×</button>
+            </section>
+
+            <section id="gameCatalog">
+                <div class="games-section-heading">
+                    <div>
+                        <h2>Choose a game</h2>
+                        <p>Everything here is included with Jupiter and runs locally.</p>
+                    </div>
+                    <div id="gameFilters" class="game-filters" role="group" aria-label="Filter games">
+                        <button type="button" class="game-filter selected" data-game-filter="all" aria-pressed="true">All</button>
+                        <button type="button" class="game-filter" data-game-filter="arcade" aria-pressed="false">Arcade</button>
+                        <button type="button" class="game-filter" data-game-filter="puzzle" aria-pressed="false">Puzzles</button>
+                        <button type="button" class="game-filter" data-game-filter="board" aria-pressed="false">Board</button>
+                        <button type="button" class="game-filter" data-game-filter="quick" aria-pressed="false">Quick play</button>
+                    </div>
+                </div>
+
+                <div id="gameCards" class="game-cards">
+                    <button class="game-card" type="button" data-game="dino" data-category="arcade">
+                        <span class="game-card-icon"><svg><use href="#game-dino"/></svg></span><span class="game-card-copy"><strong>Dino Dash</strong><small>Runner · Jump and duck through an endless desert.</small></span><span class="game-card-arrow">›</span>
+                    </button>
+                    <button class="game-card" type="button" data-game="surf" data-category="arcade">
+                        <span class="game-card-icon"><svg><use href="#game-surf"/></svg></span><span class="game-card-copy"><strong>Wave Rider</strong><small>Surf · Dodge reefs, collect shells, and outrun the tide.</small></span><span class="game-card-arrow">›</span>
+                    </button>
+                    <button class="game-card" type="button" data-game="orbit" data-category="arcade">
+                        <span class="game-card-icon"><svg><use href="#game-orbit"/></svg></span><span class="game-card-copy"><strong>Orbit Patrol</strong><small>Space shooter · Clear waves of drones while offline.</small></span><span class="game-card-arrow">›</span>
+                    </button>
+                    <button class="game-card" type="button" data-game="snake" data-category="arcade">
+                        <span class="game-card-icon snake-icon"><svg><use href="#game-snake"/></svg></span><span class="game-card-copy"><strong>Snake</strong><small>Arcade · Grow, dodge, and beat your score.</small></span><span class="game-card-arrow">›</span>
+                    </button>
+                    <button class="game-card" type="button" data-game="breakout" data-category="arcade">
+                        <span class="game-card-icon breakout-icon"><svg><use href="#game-breakout"/></svg></span><span class="game-card-copy"><strong>Brick Breaker</strong><small>Arcade · Clear the wall with your paddle.</small></span><span class="game-card-arrow">›</span>
+                    </button>
+                    <button class="game-card" type="button" data-game="pong" data-category="arcade">
+                        <span class="game-card-icon pong-icon"><svg><use href="#game-pong"/></svg></span><span class="game-card-copy"><strong>Pong</strong><small>Sports · Play against Jupiter's paddle.</small></span><span class="game-card-arrow">›</span>
+                    </button>
+                    <button class="game-card" type="button" data-game="tetris" data-category="arcade">
+                        <span class="game-card-icon"><svg><use href="#game-blocks"/></svg></span><span class="game-card-copy"><strong>Jupiter Blocks</strong><small>Arcade · Stack falling shapes and clear rows.</small></span><span class="game-card-arrow">›</span>
+                    </button>
+                    <button class="game-card" type="button" data-game="2048" data-category="puzzle">
+                        <span class="game-card-icon merge-icon"><svg><use href="#game-2048"/></svg></span><span class="game-card-copy"><strong>2048</strong><small>Numbers · Merge tiles to reach 2048.</small></span><span class="game-card-arrow">›</span>
+                    </button>
+                    <button class="game-card" type="button" data-game="memory" data-category="puzzle">
+                        <span class="game-card-icon memory-icon"><svg><use href="#game-memory"/></svg></span><span class="game-card-copy"><strong>Memory Match</strong><small>Memory · Find all eight matching pairs.</small></span><span class="game-card-arrow">›</span>
+                    </button>
+                    <button class="game-card" type="button" data-game="wordle" data-category="puzzle">
+                        <span class="game-card-icon"><svg><use href="#game-word"/></svg></span><span class="game-card-copy"><strong>Word Guess</strong><small>Words · Find the hidden five-letter word in six tries.</small></span><span class="game-card-arrow">›</span>
+                    </button>
+                    <button class="game-card" type="button" data-game="minesweeper" data-category="puzzle">
+                        <span class="game-card-icon mine-icon"><svg><use href="#game-mines"/></svg></span><span class="game-card-copy"><strong>Minesweeper</strong><small>Logic · Clear the field and mark the mines.</small></span><span class="game-card-arrow">›</span>
+                    </button>
+                    <button class="game-card" type="button" data-game="tictactoe" data-category="board">
+                        <span class="game-card-icon tic-icon"><svg><use href="#game-tic"/></svg></span><span class="game-card-copy"><strong>Tic-Tac-Toe</strong><small>Board · Can you beat Jupiter?</small></span><span class="game-card-arrow">›</span>
+                    </button>
+                    <button class="game-card" type="button" data-game="reaction" data-category="quick">
+                        <span class="game-card-icon reaction-icon"><svg><use href="#game-reaction"/></svg></span><span class="game-card-copy"><strong>Reaction Test</strong><small>Quick play · Test how fast you can react.</small></span><span class="game-card-arrow">›</span>
+                    </button>
+                    <button class="game-card" type="button" data-game="simon" data-category="quick">
+                        <span class="game-card-icon"><svg><use href="#game-simon"/></svg></span><span class="game-card-copy"><strong>Simon Says</strong><small>Quick play · Repeat the growing color sequence.</small></span><span class="game-card-arrow">›</span>
+                    </button>
+                </div>
+
+                <section class="rom-launcher" aria-labelledby="romLauncherHeading">
+                    <div class="rom-launcher-heading">
+                        <div>
+                            <p class="games-eyebrow">YOUR GAME FILES</p>
+                            <h2 id="romLauncherHeading">Play included homebrew or your own ROMs</h2>
+                            <p id="romLauncherDescription">Jupiter includes homebrew games for Game Boy, Game Boy Color, and Game Boy Advance. You can also play your own Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS, and PlayStation 1 game files. PlayStation 1 emulation is built in; game files are not included. Windows builds also include select console emulator apps.</p>
+                        </div>
+                        <span class="rom-launcher-icon" aria-hidden="true"><svg class="ui-icon"><use href="#icon-rom"/></svg></span>
+                    </div>
+                    <div class="rom-launcher-controls">
+                        <div class="homebrew-game-picker">
+                            <label for="homebrewGameSelect">Included homebrew games
+                                <select id="homebrewGameSelect">
+                                    <option value="">Loading included games…</option>
+                                </select>
+                            </label>
+                            <button id="openHomebrewCredits" class="homeButton" type="button">Game credits & licenses</button>
+                        </div>
+                        <label for="romSystem">System
+                            <select id="romSystem">
+                                <option value="gb">Game Boy · built in</option>
+                                <option value="gbc">Game Boy Color · built in</option>
+                                <option value="gba">Game Boy Advance · built in</option>
+                                <option value="ds">Nintendo DS · built in</option>
+                                <option value="psx">PlayStation 1 · built in</option>
+                                <option value="ps2">PlayStation 2 · PCSX2 (separate app)</option>
+                                <option value="ps3">PlayStation 3 · bundled (RPCS3)</option>
+                                <option value="ps4">PlayStation 4 · shadPS4</option>
+                                <option value="ps5">PlayStation 5 · KytyPS5 (experimental)</option>
+                                <option value="xbox">Original Xbox · bundled xemu</option>
+                                <option value="xbox360">Xbox 360 · Xenia Canary (download)</option>
+                                <option value="xboxone" disabled>Xbox One · no playable emulator available</option>
+                                <option value="wii">Wii · Dolphin</option>
+                                <option value="3ds">Nintendo 2DS / 3DS · Azahar</option>
+                                <option value="switch">Nintendo Switch · Citron Neo</option>
+                            </select>
+                        </label>
+                        <label id="psxBiosLabel" class="rom-emulator-label" for="choosePsxBios" hidden>
+                            <span>PlayStation 1 BIOS · required</span>
+                            <div class="rom-emulator-row">
+                                <input id="psxBiosPath" type="text" placeholder="Choose a PS1 BIOS dumped from your own console" readonly>
+                                <button id="choosePsxBios" class="homeButton" type="button">Choose BIOS…</button>
+                            </div>
+                        </label>
+                        <label id="romEmulatorLabel" class="rom-emulator-label" for="romEmulatorPath" hidden><span id="romEmulatorPrompt">Emulator app</span>
+                            <div class="rom-emulator-row">
+                                <input id="romEmulatorPath" type="text" placeholder="Choose an emulator .exe" readonly>
+                                <button id="chooseRomEmulator" class="homeButton" type="button">Choose app…</button>
+                            </div>
+                        </label>
+                        <div id="optionalEmulatorManager" class="optional-emulator-manager" hidden>
+                            <button id="openSwitchSetup" class="homeButton" type="button" hidden>Open Citron setup…</button>
+                            <button id="openXboxSetup" class="homeButton" type="button" hidden>Open xemu setup…</button>
+                            <button id="openPs2Setup" class="homeButton" type="button" hidden>Open PCSX2 setup…</button>
+                            <button id="openPs3Setup" class="homeButton" type="button" hidden>Open RPCS3 setup…</button>
+                            <button id="openPs3FirmwareFolder" class="homeButton" type="button" hidden>Choose PS3 firmware file…</button>
+                            <button id="getEmulator" class="homeButton" type="button">Get emulator</button>
+                            <button id="installEmulatorArchive" class="homeButton" type="button">Install from archive…</button>
+                            <button id="removeManagedEmulator" class="homeButton" type="button" hidden>Remove managed copy</button>
+                            <button id="openEmulatorLicenses" class="homeButton" type="button">Open licenses & source</button>
+                        </div>
+                        <button id="chooseRomFile" class="homeButton" type="button">Choose ROM…</button>
+                        <button id="launchRom" class="rom-launch-button" type="button" disabled>▶ Play in Jupiter</button>
+                        <button id="closeRomPlayer" class="homeButton rom-close-player" type="button" hidden>■ Close player</button>
+                    </div>
+                    <p id="romLauncherStatus" class="rom-launcher-status" role="status" aria-live="polite">Choose a ROM file to play it with Jupiter's built-in emulator.</p>
+                    <p id="romLauncherNote" class="rom-launcher-note">Choose an emulator and a game file or folder. Emulator apps, game files, and required system files are kept outside Jupiter.</p>
+                    <div id="romPlayerWrap" class="rom-player-wrap" hidden>
+                        <iframe id="romPlayerFrame" title="Jupiter built-in ROM player" allow="autoplay; fullscreen; gamepad; screen-wake-lock" allowfullscreen referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-modals"></iframe>
+                    </div>
+                </section>
+            </section>
+
+            <section id="activeGamePanel" class="active-game-panel" hidden>
+                <div class="active-game-heading">
+                    <button id="backToGameCatalog" class="homeButton" type="button">← All games</button>
+                    <div>
+                        <h2 id="activeGameTitle">Game</h2>
+                        <p id="activeGameInstructions"></p>
+                    </div>
+                </div>
+                <p id="activeGameStatus" class="active-game-status" role="status" aria-live="polite"></p>
+                <p id="activeGameBest" class="active-game-best" role="status" aria-live="polite"></p>
+                <div id="gameSurface" class="game-surface"></div>
+            </section>
+        </div>
+    </main>
+
+
+    <!-- =========================
+         JUPITER SEARCH PAGE
+    ========================== -->
+    <main id="jupiterSearchPage" style="display: none;">
+
+        <div class="search-page">
+
+            <div class="search-header">
+
+                <div class="search-brand">
+                    <img src="assets/jupiter-logo.svg" alt="" aria-hidden="true">
+                    <strong>Jupiter <span>Search</span></strong>
+                </div>
+
+                <div class="search-box">
+
+                    <input
+                        id="jupiterSearchInput"
+                        type="text"
+                        placeholder="Search the web..."
+                        autocomplete="off"
+                        spellcheck="false"
+                    >
+
+                    <button id="jupiterSearchButton" type="button">Search</button>
+
+                </div>
+
+            </div>
+
+            <div class="search-tools-row">
+                <nav class="search-category-nav" aria-label="Search categories">
+                    <span class="search-category-active" aria-current="page">Web</span>
+                    <button id="searchCouncilJump" type="button">AI Council</button>
+                </nav>
+                <details class="search-about">
+                    <summary>About Jupiter Search</summary>
+                    <p class="search-provider-note">Jupiter gets free web results from community-run search services without an API key. Availability can vary. Search terms are sent to the service used, and may be retried with another service. Your local index is optional.</p>
+                </details>
+            </div>
+
+            <div id="searchStatus" role="status" aria-live="polite">
+                Search the web. No search API key or local index required.
+            </div>
+
+            <div class="search-layout">
+                <section class="search-results-column" aria-label="Web results">
+                    <div id="searchResults"></div>
+                    <div id="searchPagination" style="display: none;">
+                        <button id="previousSearchPage" type="button">← Previous</button>
+                        <span id="searchPageNumber">Page 1</span>
+                        <button id="nextSearchPage" type="button">Next →</button>
+                    </div>
+                </section>
+
+                <aside id="aiCouncilPanel" class="ai-council" aria-labelledby="aiCouncilTitle">
+                    <div class="ai-council-heading">
+                        <div>
+                            <h2 id="aiCouncilTitle">AI Council</h2>
+                            <p>Choose four to six AI models to compare answers using the same search results.</p>
+                        </div>
+                        <button id="refreshAiModels" class="homeButton" type="button">Refresh models</button>
+                    </div>
+                    <p id="aiCouncilStatus" class="ai-status" role="status" aria-live="polite">Loading AI Council…</p>
+                    <div id="aiSetupHelp" class="ai-setup-help" hidden>
+                        <p id="aiCouncilInfo">Connect with an OpenRouter key to use cloud AI models. Jupiter Search itself stays keyless. Your question and search snippets go to the selected AI providers. Free model availability and limits vary; prices are shown in the list.</p>
+                        <label class="ai-key-label" for="aiCouncilKey">OpenRouter API key</label>
+                        <div class="ai-key-row">
+                            <input id="aiCouncilKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-or-v1-…">
+                            <button id="saveAiCouncilKey" class="homeButton" type="button">Connect</button>
+                        </div>
+                        <div class="ai-key-actions">
+                            <button id="openAiProviderKeys" class="homeButton" type="button">Get an OpenRouter key</button>
+                            <button id="removeAiCouncilKey" class="homeButton" type="button" hidden>Disconnect</button>
+                        </div>
+                    </div>
+                    <div class="ai-model-controls">
+                        <input id="aiModelSearch" type="search" placeholder="Find AI models…" autocomplete="off">
+                        <label><input id="aiShowPaidModels" type="checkbox"> Include paid models</label>
+                    </div>
+                    <div id="aiModelList" class="ai-model-list" aria-label="AI model choices"></div>
+                    <button id="runAiCouncil" class="ai-run-button" type="button" disabled>Ask selected AIs</button>
+                    <section id="aiConsensus" class="ai-consensus" hidden>
+                        <h3>Collaborative answer</h3>
+                        <div id="aiSynthesis" class="ai-answer-text"></div>
+                    </section>
+                    <div id="aiResponses" class="ai-responses"></div>
+                </aside>
+            </div>
+
+            <details id="jupiterIndexManager" class="jupiter-index-manager">
+                <summary>Optional: search pages in your private local index</summary>
+                <p>Web search works immediately. If you also want Jupiter to search saved page text on this computer, add a website to index up to 120 pages from that origin. The crawler follows the site's robots.txt rules. JavaScript-only pages may not be indexed.</p>
+                <form id="indexSiteForm" class="index-site-form">
+                    <input id="indexSeedUrl" type="url" required placeholder="https://example.com" autocomplete="url">
+                    <button id="indexSiteButton" type="submit">Index website</button>
+                    <button id="cancelIndexButton" type="button" hidden>Cancel</button>
+                </form>
+                <progress id="indexProgress" max="100" value="0" hidden></progress>
+                <p id="indexStatus" role="status" aria-live="polite">Loading your local index…</p>
+            </details>
+
+        </div>
+
+    </main>
+
+
+    <!-- =========================
+         BROWSER WEBVIEW
+    ========================== -->
+    <div id="browserContainer"></div>
+
+    <main id="downloadsPage" class="downloads-page" style="display: none;">
+        <section class="downloads-shell" aria-labelledby="downloadsHeading">
+            <header class="downloads-heading">
+                <div>
+                    <p class="games-eyebrow">YOUR FILES</p>
+                    <h1 id="downloadsHeading">Downloads</h1>
+                    <p>Jupiter checks program signatures and warns before opening program or script files. Keep Windows Security or your antivirus enabled; this check is not a malware scan.</p>
+                </div>
+                <button id="clearDownloads" class="homeButton" type="button">Clear list</button>
+            </header>
+            <div id="downloadList" class="download-list" aria-live="polite"></div>
+            <p id="downloadsEmpty" class="downloads-empty">Your downloads will appear here.</p>
+        </section>
+    </main>
+
+    <dialog id="linkDialog" class="browser-dialog">
+        <form id="linkForm" method="dialog">
+            <h2 id="linkDialogHeading">Add bookmark</h2>
+            <label for="linkTitleInput">Name</label>
+            <input id="linkTitleInput" type="text" maxlength="60" autocomplete="off" required>
+            <label for="linkUrlInput">Website address</label>
+            <input id="linkUrlInput" type="text" inputmode="url" maxlength="2048" placeholder="https://example.com" autocomplete="url" required>
+            <p id="linkDialogStatus" role="status" aria-live="polite"></p>
+            <div class="dialog-actions">
+                <button id="deleteLinkButton" class="homeButton dialog-delete" type="button" hidden>Remove</button>
+                <span></span>
+                <button class="homeButton" type="button" id="cancelLinkButton">Cancel</button>
+                <button class="settings-button" type="submit">Save</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="trackerActivityDialog" class="browser-dialog tracker-activity-dialog">
+        <form method="dialog">
+            <h2>Tracker protection</h2>
+            <p id="trackerActivitySummary" class="tracker-activity-summary">Jupiter checks page requests against its built-in list of known ad and tracking domains.</p>
+            <div id="trackerActivityEmpty" class="tracker-activity-empty">No known tracker requests have been blocked on this page.</div>
+            <ul id="trackerActivityList" class="tracker-activity-list" aria-label="Blocked tracker domains"></ul>
+            <p class="tracker-activity-note">This is a local list of requests Jupiter blocked. It cannot detect every tracking method, first-party analytics, or determine whether a particular person is tracking you. The activity is not sent anywhere.</p>
+            <div class="dialog-actions"><span></span><button class="homeButton" type="submit">Close</button></div>
+        </form>
+    </dialog>
+
+
+    <!-- =========================
+         SETTINGS
+    ========================== -->
+    <main id="settingsPage" style="display: none;">
+
+        <div class="settings-container">
+
+            <h1>Jupiter Browser Settings</h1>
+
+
+            <section class="settings-section">
+
+                <h2>Theme</h2>
+
+                <p class="settings-description">Pick a color style for Jupiter's tabs and home screens.</p>
+
+                <div class="theme-options">
+                    <button class="theme-option" data-theme="jupiter" aria-pressed="false">
+                        <span class="theme-swatches" aria-hidden="true"><i></i><i></i><i></i></span>
+                        <span class="theme-name">Jupiter</span>
+                        <span class="theme-description">Soft blue and light gray</span>
+                    </button>
+                    <button class="theme-option" data-theme="light" aria-pressed="false">
+                        <span class="theme-swatches" aria-hidden="true"><i></i><i></i><i></i></span>
+                        <span class="theme-name">Light</span>
+                        <span class="theme-description">Clean white and slate</span>
+                    </button>
+                    <button class="theme-option" data-theme="dark" aria-pressed="false">
+                        <span class="theme-swatches" aria-hidden="true"><i></i><i></i><i></i></span>
+                        <span class="theme-name">Dark</span>
+                        <span class="theme-description">Easy on the eyes</span>
+                    </button>
+                    <button class="theme-option" data-theme="ocean" aria-pressed="false">
+                        <span class="theme-swatches" aria-hidden="true"><i></i><i></i><i></i></span>
+                        <span class="theme-name">Ocean</span>
+                        <span class="theme-description">Deep blue with aqua accents</span>
+                    </button>
+                    <button class="theme-option" data-theme="forest" aria-pressed="false">
+                        <span class="theme-swatches" aria-hidden="true"><i></i><i></i><i></i></span>
+                        <span class="theme-name">Forest</span>
+                        <span class="theme-description">Calm green and warm cream</span>
+                    </button>
+                    <button class="theme-option" data-theme="rose" aria-pressed="false">
+                        <span class="theme-swatches" aria-hidden="true"><i></i><i></i><i></i></span>
+                        <span class="theme-name">Rose</span>
+                        <span class="theme-description">Soft blush with berry accents</span>
+                    </button>
+                    <button class="theme-option" data-theme="midnight" aria-pressed="false">
+                        <span class="theme-swatches" aria-hidden="true"><i></i><i></i><i></i></span>
+                        <span class="theme-name">Midnight</span>
+                        <span class="theme-description">Near-black with violet light</span>
+                    </button>
+                    <button class="theme-option" data-theme="gx" aria-pressed="false">
+                        <span class="theme-swatches" aria-hidden="true"><i></i><i></i><i></i></span>
+                        <span class="theme-name">GX Neon</span>
+                        <span class="theme-description">Dark purple and vivid pink</span>
+                    </button>
+                    <button class="theme-option" data-theme="red-spot" aria-pressed="false">
+                        <span class="theme-swatches" aria-hidden="true"><i></i><i></i><i></i></span>
+                        <span class="theme-name">Great Red Spot</span>
+                        <span class="theme-description">Jupiter’s storm in rust and cream</span>
+                    </button>
+                    <button class="theme-option" data-theme="io" aria-pressed="false">
+                        <span class="theme-swatches" aria-hidden="true"><i></i><i></i><i></i></span>
+                        <span class="theme-name">Io</span>
+                        <span class="theme-description">Volcanic gold, amber, and charcoal</span>
+                    </button>
+                    <button class="theme-option" data-theme="europa" aria-pressed="false">
+                        <span class="theme-swatches" aria-hidden="true"><i></i><i></i><i></i></span>
+                        <span class="theme-name">Europa</span>
+                        <span class="theme-description">Icy blue with warm surface lines</span>
+                    </button>
+                    <button class="theme-option" data-theme="ganymede" aria-pressed="false">
+                        <span class="theme-swatches" aria-hidden="true"><i></i><i></i><i></i></span>
+                        <span class="theme-name">Ganymede</span>
+                        <span class="theme-description">Cool gray, slate, and crater blue</span>
+                    </button>
+                    <button class="theme-option" data-theme="callisto" aria-pressed="false">
+                        <span class="theme-swatches" aria-hidden="true"><i></i><i></i><i></i></span>
+                        <span class="theme-name">Callisto</span>
+                        <span class="theme-description">Deep space with ancient stone</span>
+                    </button>
+                </div>
+
+            </section>
+
+
+            <section class="settings-section" aria-labelledby="customThemeHeading">
+                <h2 id="customThemeHeading">Your custom themes</h2>
+                <p class="settings-description">Choose your own colors and give the theme a name.</p>
+
+                <div class="custom-theme-editor">
+                    <label class="custom-theme-name-field" for="customThemeName">
+                        Theme name
+                        <input id="customThemeName" type="text" maxlength="32" placeholder="My theme" autocomplete="off">
+                    </label>
+
+                    <div class="custom-theme-colors">
+                        <label for="customThemeBackground">Page background<input id="customThemeBackground" type="color" value="#f4f6f8"></label>
+                        <label for="customThemeText">Text<input id="customThemeText" type="color" value="#202124"></label>
+                        <label for="customThemeAccent">Accent<input id="customThemeAccent" type="color" value="#4f6df5"></label>
+                        <label for="customThemeTabs">Tab bar<input id="customThemeTabs" type="color" value="#202124"></label>
+                    </div>
+
+                    <div class="custom-theme-actions">
+                        <button id="saveCustomTheme" class="settings-button" type="button">Save theme</button>
+                        <button id="cancelCustomThemeEdit" class="homeButton" type="button" hidden>Cancel edit</button>
+                        <span id="customThemeStatus" role="status" aria-live="polite"></span>
+                    </div>
+                </div>
+
+                <div id="customThemesList" class="custom-themes-list" aria-live="polite"></div>
+            </section>
+
+
+            <section class="settings-section">
+                <h2>Performance</h2>
+                <label class="gaming-mode-option" for="gamingMode">
+                    <input id="gamingMode" type="checkbox">
+                    <span>
+                        <strong>Gaming mode</strong>
+                        <span class="settings-description">Keeps inactive pages throttled and mutes their audio while the browser is focused on another page. Jupiter leaves GPU acceleration and WebGL enabled for the active game.</span>
+                    </span>
+                </label>
+            </section>
+
+
+            <section class="settings-section">
+                <h2>Startup</h2>
+                <label class="gaming-mode-option" for="restoreSessionOnStartup">
+                    <input id="restoreSessionOnStartup" type="checkbox">
+                    <span>
+                        <strong>Reopen tabs from the previous session</strong>
+                        <span class="settings-description">When enabled, Jupiter reopens your tabs and selected page after you start it again. Pages reload from their saved addresses.</span>
+                    </span>
+                </label>
+            </section>
+
+
+            <section class="settings-section">
+                <h2>Dangerous-site protection</h2>
+                <label class="gaming-mode-option" for="siteProtectionEnabled">
+                    <input id="siteProtectionEnabled" type="checkbox">
+                    <span>
+                        <strong>Warn about known threats and brand lookalikes</strong>
+                        <span class="settings-description">Jupiter checks websites against locally cached public threat lists from PhishDestroy and URLhaus Filter, and checks for addresses that resemble selected brands but are outside their recognized domains. Website addresses are checked on this computer and are not sent to a reputation lookup service. Matches show a warning before navigation; you can continue for the current session if you trust the site. Similarity checks may produce false alarms.</span>
+                    </span>
+                </label>
+                <p id="siteProtectionStatus" class="settings-description" aria-live="polite">Threat lists have not loaded yet.</p>
+                <button id="refreshSiteProtection" class="homeButton" type="button">Update lists now</button>
+            </section>
+
+
+            <section class="settings-section">
+                <h2>Local browser profile</h2>
+                <p class="settings-description">Use the profile button in the toolbar to create password-protected profiles or switch people. Each profile has separate website logins, cookies, history, bookmarks, themes, settings, and downloads by default. Jupiter encrypts profile data while the profile is locked or the browser is closed, then decrypts it into a working copy while the profile is open. If final encryption fails or Jupiter is force-closed, that working copy stays on this PC until the correct profile password is entered in Jupiter again. Downloads saved to another location are outside the encrypted profile. A forgotten password cannot be reset, and its profile data cannot be recovered. The standalone app does not contain profile data.</p>
+            </section>
+
+
+            <section class="settings-section">
+                <h2>Website permissions</h2>
+                <p class="settings-description">Jupiter asks before a website can read your clipboard or use your camera, microphone, location, screen sharing, or other sensitive browser permissions. Clipboard writes are allowed for secure sites when Chromium's clipboard safeguards permit them. Approvals are remembered only until Jupiter closes. Permission requests from insecure websites are blocked.</p>
+            </section>
+
+
+            <section class="settings-section">
+                <h2>Ad and tracker blocking</h2>
+                <label class="gaming-mode-option" for="adBlockEnabled">
+                    <input id="adBlockEnabled" type="checkbox">
+                    <span>
+                        <strong>Block common ads and trackers</strong>
+                        <span class="settings-description">Jupiter automatically blocks requests to known advertising and tracking domains. The shield beside this setting shows requests blocked on the current page. It cannot identify every tracking method or tell whether a specific person is tracking you.</span>
+                    </span>
+                </label>
+                <label class="gaming-mode-option" for="autoSiteCompatibility">
+                    <input id="autoSiteCompatibility" type="checkbox">
+                    <span>
+                        <strong>Automatically retry blank pages</strong>
+                        <span class="settings-description">If a page finishes loading but appears blank, Jupiter retries it once with ad and tracker blocking bypassed for that website. For Cloudflare checks, use the site compatibility button to retry manually, or open the page in Edge.</span>
+                    </span>
+                </label>
+                <form id="adBlockAllowlistForm" class="allowlist-form">
+                    <label for="allowSiteInput">Always allow a site</label>
+                    <div class="allowlist-input-row">
+                        <input id="allowSiteInput" type="text" maxlength="300" placeholder="example.com" autocomplete="off">
+                        <button class="homeButton" type="submit">Add site</button>
+                        <button id="allowCurrentSiteButton" class="homeButton" type="button">Allow current site</button>
+                    </div>
+                </form>
+                <div id="adBlockAllowlist" class="allowlist-list" aria-live="polite"></div>
+            </section>
+
+
+            <section class="settings-section">
+
+                <h2>Search Engine</h2>
+
+                <select id="searchEngine">
+
+                    <option value="jupiter">
+                        Jupiter Search
+                    </option>
+
+                    <option value="google">
+                        Google
+                    </option>
+
+                    <option value="opera">
+                        Opera / Opera GX (Google results)
+                    </option>
+
+                    <option value="brave">
+                        Brave Search
+                    </option>
+
+                    <option value="bing">
+                        Bing
+                    </option>
+
+                    <option value="duckduckgo">
+                        DuckDuckGo
+                    </option>
+
+                </select>
+
+                <p class="settings-description">
+                    Opera and Opera GX use Google for web search by default. This option opens Google results with Opera's search identifier.
+                </p>
+
+                <div class="search-provider-setup">
+                    <p class="settings-description">Jupiter Search returns free web results through community-run SearXNG instances without a search API key. Queries are sent to the instance used for the search, and may be retried with another instance if it is unavailable. Public instance availability can vary. You can optionally add sites to a private on-device index from the Jupiter Search page.</p>
+                    <p class="settings-description">AI Council uses OpenRouter to call four to six selected AI models, with no local AI downloads. An OpenRouter API key is required. The question and search snippets are sent to OpenRouter and the selected model providers; for synthesis, model answers go to the first responding model. Model availability, rate limits, and usage charges depend on your provider account. Jupiter stores the key with your operating system's secure storage.</p>
+                </div>
+
+            </section>
+
+
+            <section class="settings-section">
+
+                <h2>About</h2>
+
+                <p>
+                    <span id="aboutVersionText">Jupiter Browser</span>
+                </p>
+
+                <p>
+                    A lightweight browser project built with Electron.
+                </p>
+
+            </section>
+
+        </div>
+
+    </main>
+
+
+    <script src="storage-bootstrap.js"></script>
+
+</body>
+</html>
+
+
+
+

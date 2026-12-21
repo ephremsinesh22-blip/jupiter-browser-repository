@@ -1,0 +1,17 @@
+# Local dependencies and generated builds
+node_modules/
+**/node_modules/
+dist/
+app/dist/
+.jup-tmp/
+**/.jup-tmp/
+.emscripten-temp/
+$out/
+*.log
+npm-debug.log*
+
+# Local single-file browser builds
+JupiterBrowser-*.exe
+
+# User-supplied console firmware must stay outside the public repository
+app/assets/emulatorjs/psx-bios/scph1001.bin

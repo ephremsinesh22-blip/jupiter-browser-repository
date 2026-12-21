@@ -1,0 +1,17 @@
+{
+  "name": "jupiter-browser",
+  "version": "1.1.120",
+  "description": "A responsive desktop browser with native web contents and Jupiter Search.",
+  "main": "app/main.js",
+  "scripts": {
+    "start": "npm --prefix app start",
+    "dist:win": "npm --prefix app run dist:win",
+    "dist:installer": "npm --prefix app run dist:installer",
+    "dist:linux": "npm --prefix app run dist:linux",
+    "dist:mac": "npm --prefix app run dist:mac",
+    "dist:single": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\\build-single-exe.ps1"
+  },
+  "devDependencies": {
+    "electron": "^44.2.0"
+  }
+}

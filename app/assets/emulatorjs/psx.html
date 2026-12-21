@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Jupiter Play · PlayStation</title>
+    <style>
+        :root { color-scheme: dark; font: 15px/1.5 Segoe UI, sans-serif; background: #05090b; color: #e9f5f5; }
+        * { box-sizing: border-box; }
+        html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+        body { display: grid; grid-template-rows: auto 1fr; }
+        header { padding: 8px 14px; background: #10292f; border-bottom: 1px solid #25515b; }
+        #gameName { font-weight: 650; }
+        #status { margin-left: 12px; color: #9fd8d8; }
+        #emulator { min-height: 0; width: 100%; height: 100%; }
+        #emulator canvas { max-width: 100%; max-height: 100%; object-fit: contain; }
+    </style>
+</head>
+<body>
+    <header><span id="gameName">PlayStation game</span><span id="status" role="status">Starting Jupiter's local emulator…</span></header>
+    <main id="emulator" aria-label="PlayStation game screen"></main>
+    <script>
+        (() => {
+            const status = document.getElementById("status");
+            const report = message => {
+                status.textContent = message;
+                window.parent.postMessage({ type: "jupiter-player-status", message }, "*");
+            };
+            window.addEventListener("error", event => {
+                if (event.message) report(`PS1 startup script error: ${event.message}`);
+            });
+            report("Loading Jupiter's local PS1 startup script…");
+            const script = document.createElement("script");
+            script.src = `psx.js?v=__JUPITER_VERSION__`;
+            script.onerror = () => report("Jupiter could not load its local PS1 startup script (/psx.js). Check whether security software blocked or removed that file.");
+            document.body.append(script);
+        })();
+    </script>
+</body>
+</html>
