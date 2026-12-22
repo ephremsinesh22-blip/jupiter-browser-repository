@@ -6,7 +6,6 @@ on:
       - main
     paths-ignore:
       - ".gitignore"
-      - ".github/**"
       - "README.md"
   workflow_dispatch:
 
@@ -62,6 +61,6 @@ jobs:
           if ($LASTEXITCODE -eq 0) {
             gh release upload $env:RELEASE_TAG @assets --repo $env:GITHUB_REPOSITORY --clobber
           } else {
-            gh release create $env:RELEASE_TAG @assets --repo $env:GITHUB_REPOSITORY --title "Jupiter Browser" --notes "Jupiter Browser update. The app will download this update in the background."
+            gh release create $env:RELEASE_TAG @assets --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "Jupiter Browser" --notes "Jupiter Browser update. The app will download this update in the background."
           }
           if ($LASTEXITCODE -ne 0) { throw "GitHub could not publish the Jupiter update." }
