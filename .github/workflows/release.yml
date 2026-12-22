@@ -51,8 +51,8 @@ jobs:
         shell: pwsh
         run: |
           $assets = @(
-            "dist/JupiterBrowser-$($env:RELEASE_TAG.Substring(1))-x64.exe",
-            "dist/JupiterBrowser-$($env:RELEASE_TAG.Substring(1))-x64.exe.blockmap",
+            "dist/JupiterBrowser-Setup.exe",
+            "dist/JupiterBrowser-Setup.exe.blockmap",
             "dist/latest.yml"
           )
           foreach ($asset in $assets) {

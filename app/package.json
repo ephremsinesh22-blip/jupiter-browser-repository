@@ -63,7 +63,7 @@
       "target": [
         "nsis"
       ],
-      "artifactName": "JupiterBrowser-${version}-${arch}.${ext}"
+      "artifactName": "JupiterBrowser-Setup.${ext}"
     },
     "nsis": {
       "oneClick": false,

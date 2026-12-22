@@ -63,7 +63,7 @@ async function buildInstaller() {
             publish: "never"
         });
     } finally { restorePowerShell(); }
-    const name = `JupiterBrowser-${version}-x64.exe`;
+    const name = "JupiterBrowser-Setup.exe";
     const installer = path.join(outputRoot, name);
     if (!fs.existsSync(path.join(staging, name))) throw new Error(`The installer was not created. Build files are in ${staging}.`);
     if (feed && (!fs.existsSync(path.join(staging, `${name}.blockmap`)) || !fs.existsSync(path.join(staging, "latest.yml")))) {
