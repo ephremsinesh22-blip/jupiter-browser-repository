@@ -65,13 +65,20 @@ async function buildInstaller() {
     } finally { restorePowerShell(); }
     const name = "JupiterBrowser-Setup.exe";
     const installer = path.join(outputRoot, name);
+    const releaseRoot = process.env.GITHUB_WORKSPACE ? path.join(process.env.GITHUB_WORKSPACE, "release-assets") : null;
     if (!fs.existsSync(path.join(staging, name))) throw new Error(`The installer was not created. Build files are in ${staging}.`);
     if (feed && (!fs.existsSync(path.join(staging, `${name}.blockmap`)) || !fs.existsSync(path.join(staging, "latest.yml")))) {
         throw new Error(`Update files were not created. Build files are in ${staging}.`);
     }
     for (const artifact of [name, `${name}.blockmap`, "latest.yml"]) {
         const source = path.join(staging, artifact);
-        if (fs.existsSync(source)) fs.copyFileSync(source, path.join(outputRoot, artifact));
+        if (fs.existsSync(source)) {
+            fs.copyFileSync(source, path.join(outputRoot, artifact));
+            if (releaseRoot) {
+                fs.mkdirSync(releaseRoot, { recursive: true });
+                fs.copyFileSync(source, path.join(releaseRoot, artifact));
+            }
+        }
     }
     try { fs.rmSync(staging, { recursive: true, force: true, maxRetries: 5, retryDelay: 1000 }); }
     catch (error) { console.warn(`Could not remove build directory ${staging}: ${error.message}`); }

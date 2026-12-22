@@ -36,24 +36,6 @@ jobs:
       - name: Build the installer and update files
         run: node app/build-installer.cjs
 
-      - name: Stage installer assets for release
-        shell: pwsh
-        run: |
-          $root = $env:GITHUB_WORKSPACE
-          $installer = Get-ChildItem -LiteralPath $root -Filter "JupiterBrowser-Setup.exe" -File -Recurse -ErrorAction SilentlyContinue |
-            Where-Object {
-              $_.DirectoryName -notmatch '[\\/]\.installer-build-[^\\/]+$' -and
-              (Test-Path -LiteralPath (Join-Path $_.DirectoryName "JupiterBrowser-Setup.exe.blockmap")) -and
-              (Test-Path -LiteralPath (Join-Path $_.DirectoryName "latest.yml"))
-            } |
-            Select-Object -First 1
-          if (!$installer) { throw "The installer, blockmap, and latest.yml were not found under $root." }
-          $releaseDir = Join-Path $root "release-assets"
-          New-Item -ItemType Directory -Path $releaseDir -Force | Out-Null
-          Copy-Item -LiteralPath $installer.FullName -Destination (Join-Path $releaseDir "JupiterBrowser-Setup.exe") -Force
-          Copy-Item -LiteralPath (Join-Path $installer.DirectoryName "JupiterBrowser-Setup.exe.blockmap") -Destination (Join-Path $releaseDir "JupiterBrowser-Setup.exe.blockmap") -Force
-          Copy-Item -LiteralPath (Join-Path $installer.DirectoryName "latest.yml") -Destination (Join-Path $releaseDir "latest.yml") -Force
-
       - name: Read release version
         id: version
         shell: pwsh
