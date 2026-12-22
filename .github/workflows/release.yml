@@ -36,6 +36,13 @@ jobs:
       - name: Build the installer and update files
         run: node app/build-installer.cjs
 
+      - name: Resolve release asset path
+        id: assets
+        shell: pwsh
+        run: |
+          $releaseDir = (Join-Path $env:GITHUB_WORKSPACE "release-assets").Replace('\', '/')
+          "root=$releaseDir" >> $env:GITHUB_OUTPUT
+
       - name: Read release version
         id: version
         shell: pwsh
@@ -51,7 +58,7 @@ jobs:
           body: Jupiter Browser update. The app will download this update in the background.
           target_commitish: ${{ github.sha }}
           files: |
-            ${{ github.workspace }}/release-assets/JupiterBrowser-Setup.exe
-            ${{ github.workspace }}/release-assets/JupiterBrowser-Setup.exe.blockmap
-            ${{ github.workspace }}/release-assets/latest.yml
+            ${{ steps.assets.outputs.root }}/JupiterBrowser-Setup.exe
+            ${{ steps.assets.outputs.root }}/JupiterBrowser-Setup.exe.blockmap
+            ${{ steps.assets.outputs.root }}/latest.yml
           fail_on_unmatched_files: true
