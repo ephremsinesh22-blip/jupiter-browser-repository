@@ -1,5 +1,9 @@
 !include "FileFunc.nsh"
 
+!macro customHeader
+  BrandingText "Jupiter Browser"
+!macroend
+
 !macro customInit
   # Always recreate shortcuts from the executable installed by this build.
   # Older Jupiter shortcuts can survive updates while pointing at a moved EXE.

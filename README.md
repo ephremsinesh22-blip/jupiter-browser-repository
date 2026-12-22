@@ -46,7 +46,7 @@ Artifacts are written to `dist/`. The macOS and Linux targets use the same brows
 
 ### Windows app releases and automatic updates
 
-The workflow in `.github/workflows/release.yml` builds a per-user Windows installer whenever a change reaches the `main` branch. It publishes the installer as `JupiterBrowser-Setup.exe`, plus `latest.yml` and its blockmap, to the GitHub Releases page configured in `app/release-config.json`. The installer filename stays the same across releases while update metadata keeps the internal version needed for safe updates. GitHub Actions uses the repository's built-in token and does not need a personal access token.
+The workflow in `.github/workflows/release.yml` builds a per-user Windows installer whenever a change reaches the `main` branch. It publishes the installer as `JupiterBrowser-Setup.exe`, plus `latest.yml` and its blockmap, to the GitHub Releases page configured in `app/release-config.json`. The installer filename and lower-left installer branding stay the same across releases while update metadata keeps the internal version needed for safe updates. GitHub Actions uses the repository's built-in token and does not need a personal access token.
 
 The repository must contain Jupiter's source code and workflow. The first release can be started by pushing the source to `main`. Future source pushes create releases automatically. Rerunning a failed workflow updates the release for that run.
 
