@@ -51,7 +51,7 @@ jobs:
           body: Jupiter Browser update. The app will download this update in the background.
           target_commitish: ${{ github.sha }}
           files: |
-            dist/JupiterBrowser-Setup.exe
-            dist/JupiterBrowser-Setup.exe.blockmap
-            dist/latest.yml
+            **/dist/JupiterBrowser-Setup.exe
+            **/dist/JupiterBrowser-Setup.exe.blockmap
+            **/dist/latest.yml
           fail_on_unmatched_files: true
