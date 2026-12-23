@@ -106,10 +106,14 @@ jobs:
           $tag = "v$env:RELEASE_VERSION"
           $repo = $env:GITHUB_REPOSITORY
           $releaseDir = Join-Path $env:GITHUB_WORKSPACE "release-assets"
+          $installer = Join-Path $releaseDir "JupiterBrowser-Setup.exe"
+          $payload = Get-ChildItem -LiteralPath $releaseDir -Filter "*.nsis.7z" -File | Select-Object -First 1
+          if (-not $payload) { throw "The NSIS app payload is missing from $releaseDir." }
+          $manifest = Join-Path $releaseDir "latest.yml"
           $assets = @(
-            (Join-Path $releaseDir "JupiterBrowser-Setup.exe"),
-            (Get-ChildItem -LiteralPath $releaseDir -Filter "*.nsis.7z" -File | Select-Object -First 1 -ExpandProperty FullName),
-            (Join-Path $releaseDir "latest.yml")
+            "$installer#Jupiter Browser Installer",
+            "$($payload.FullName)#Jupiter Browser Package (64-bit)",
+            "$manifest#Update metadata"
           )
 
           gh release view $tag --repo $repo *> $null
