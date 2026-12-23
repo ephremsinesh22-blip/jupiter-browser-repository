@@ -76,7 +76,7 @@ async function buildInstaller() {
     } finally { restorePowerShell(); }
     const name = architecture === "x64" ? "JupiterBrowser-Setup.exe" : "JupiterBrowser-Setup-ARM64.exe";
     const installer = path.join(outputRoot, name);
-    const releaseRoot = path.join(process.env.GITHUB_WORKSPACE || rootDirectory, "release-assets");
+    const releaseRoot = path.join(rootDirectory, "release-assets");
     if (!fs.existsSync(path.join(staging, name))) throw new Error(`The installer was not created. Build files are in ${staging}.`);
     if (feed && (!fs.existsSync(path.join(staging, `${name}.blockmap`)) || !fs.existsSync(path.join(staging, "latest.yml")))) {
         throw new Error(`Update files were not created. Build files are in ${staging}.`);
@@ -96,6 +96,7 @@ async function buildInstaller() {
             fs.copyFileSync(source, path.join(releaseRoot, destinationName));
         }
     }
+    console.log(`Release assets staged in ${releaseRoot}: ${fs.readdirSync(releaseRoot).join(", ") || "(empty)"}`);
     try { fs.rmSync(staging, { recursive: true, force: true, maxRetries: 5, retryDelay: 1000 }); }
     catch (error) { console.warn(`Could not remove build directory ${staging}: ${error.message}`); }
     console.log(`Created ${installer}`);
