@@ -53,15 +53,23 @@ jobs:
           }
           $buildFiles = Get-ChildItem -LiteralPath $installer.DirectoryName -File | Select-Object Name, Length
           Write-Host "Installer build output:`n$($buildFiles | Format-Table -AutoSize | Out-String)"
-          if ($installer.Length -lt 100MB) {
-            throw "Refusing to publish an incomplete installer ($($installer.Length) bytes). Build directory: $($installer.DirectoryName)"
+          $packageFile = Get-ChildItem -LiteralPath $installer.DirectoryName -Filter "*.nsis.7z" -File |
+            Sort-Object Length -Descending |
+            Select-Object -First 1
+          if (-not $packageFile -or $packageFile.Length -lt 100MB) {
+            throw "The installer payload (.nsis.7z) is missing or unexpectedly small. Build directory: $($installer.DirectoryName)"
           }
           New-Item -ItemType Directory -Force -Path $releaseDir | Out-Null
           $stagedInstaller = Join-Path $releaseDir "JupiterBrowser-Setup.exe"
           Copy-Item -LiteralPath $installer.FullName -Destination $stagedInstaller -Force
+          $stagedPackage = Join-Path $releaseDir $packageFile.Name
+          Copy-Item -LiteralPath $packageFile.FullName -Destination $stagedPackage -Force
           $metadata = Get-Item -LiteralPath $stagedInstaller
+          $packageMetadata = Get-Item -LiteralPath $stagedPackage
           $sha512Hex = (Get-FileHash -LiteralPath $stagedInstaller -Algorithm SHA512).Hash
           $sha512 = [Convert]::ToBase64String([Convert]::FromHexString($sha512Hex))
+          $packageSha512Hex = (Get-FileHash -LiteralPath $stagedPackage -Algorithm SHA512).Hash
+          $packageSha512 = [Convert]::ToBase64String([Convert]::FromHexString($packageSha512Hex))
           $package = Get-Content (Join-Path $env:GITHUB_WORKSPACE "app/package.json") -Raw | ConvertFrom-Json
           $releaseDate = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fffZ")
           @(
@@ -73,8 +81,13 @@ jobs:
             "path: JupiterBrowser-Setup.exe"
             "sha512: $sha512"
             "releaseDate: '$releaseDate'"
+            "packages:"
+            "  x64:"
+            "    file: $($packageMetadata.Name)"
+            "    sha512: $packageSha512"
+            "    size: $($packageMetadata.Length)"
           ) | Set-Content -LiteralPath (Join-Path $releaseDir "latest.yml") -Encoding utf8
-          Get-Item -LiteralPath $stagedInstaller, (Join-Path $releaseDir "latest.yml") | Select-Object Name, Length
+          Get-Item -LiteralPath $stagedInstaller, $stagedPackage, (Join-Path $releaseDir "latest.yml") | Select-Object Name, Length
 
       - name: Read release version
         id: version
@@ -95,6 +108,7 @@ jobs:
           $releaseDir = Join-Path $env:GITHUB_WORKSPACE "release-assets"
           $assets = @(
             (Join-Path $releaseDir "JupiterBrowser-Setup.exe"),
+            (Get-ChildItem -LiteralPath $releaseDir -Filter "*.nsis.7z" -File | Select-Object -First 1 -ExpandProperty FullName),
             (Join-Path $releaseDir "latest.yml")
           )
 
