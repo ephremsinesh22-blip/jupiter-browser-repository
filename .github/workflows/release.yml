@@ -40,20 +40,25 @@ jobs:
         shell: pwsh
         run: |
           $releaseDir = Join-Path $env:GITHUB_WORKSPACE "release-assets"
-          $builtInstaller = Join-Path $releaseDir "JupiterBrowser-Setup.exe"
-          if (-not (Test-Path -LiteralPath $builtInstaller -PathType Leaf)) {
-            $candidates = Get-ChildItem -LiteralPath $env:GITHUB_WORKSPACE -Filter "JupiterBrowser-Setup.exe" -File -Recurse -ErrorAction SilentlyContinue |
+          $distDir = Join-Path $env:GITHUB_WORKSPACE "dist"
+          $installer = Get-ChildItem -LiteralPath $distDir -Filter "JupiterBrowser-Setup.exe" -File -Recurse -ErrorAction SilentlyContinue |
+            Where-Object { $_.DirectoryName -like "$distDir\.installer-build-*" } |
+            Sort-Object LastWriteTime -Descending |
+            Select-Object -First 1
+          if (-not $installer) {
+            $candidates = Get-ChildItem -LiteralPath $distDir -File -Recurse -ErrorAction SilentlyContinue |
               Select-Object FullName, Length
-            $details = if ($candidates) { $candidates | Format-Table -AutoSize | Out-String } else { "No JupiterBrowser-Setup.exe files were found." }
-            throw "Installer build did not create the expected release file: $builtInstaller`nFound candidates:`n$details"
+            $details = if ($candidates) { $candidates | Format-Table -AutoSize | Out-String } else { "No files were found under $distDir." }
+            throw "Installer build did not leave its setup file in a temporary build directory.`nFiles found:`n$details"
           }
-          $builtMetadata = Get-Item -LiteralPath $builtInstaller
-          if ($builtMetadata.Length -lt 100MB) {
-            throw "Refusing to publish an incomplete installer ($($builtMetadata.Length) bytes). Expected at least 100 MB."
+          $buildFiles = Get-ChildItem -LiteralPath $installer.DirectoryName -File | Select-Object Name, Length
+          Write-Host "Installer build output:`n$($buildFiles | Format-Table -AutoSize | Out-String)"
+          if ($installer.Length -lt 100MB) {
+            throw "Refusing to publish an incomplete installer ($($installer.Length) bytes). Build directory: $($installer.DirectoryName)"
           }
           New-Item -ItemType Directory -Force -Path $releaseDir | Out-Null
           $stagedInstaller = Join-Path $releaseDir "JupiterBrowser-Setup.exe"
-          Copy-Item -LiteralPath $builtInstaller -Destination $stagedInstaller -Force
+          Copy-Item -LiteralPath $installer.FullName -Destination $stagedInstaller -Force
           $metadata = Get-Item -LiteralPath $stagedInstaller
           $sha512Hex = (Get-FileHash -LiteralPath $stagedInstaller -Algorithm SHA512).Hash
           $sha512 = [Convert]::ToBase64String([Convert]::FromHexString($sha512Hex))
