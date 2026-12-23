@@ -39,7 +39,6 @@ jobs:
       - name: Stage release files
         shell: pwsh
         run: |
-          $sourceDir = Join-Path $env:GITHUB_WORKSPACE "dist"
           $releaseDir = Join-Path $env:GITHUB_WORKSPACE "release-assets"
           New-Item -ItemType Directory -Force -Path $releaseDir | Out-Null
           $required = @(
@@ -48,11 +47,14 @@ jobs:
             "latest.yml"
           )
           foreach ($name in $required) {
-            $source = Join-Path $sourceDir $name
             $target = Join-Path $releaseDir $name
-            if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
-              throw "Installer build did not create required file: $source"
+            $matches = @(Get-ChildItem -LiteralPath $env:GITHUB_WORKSPACE -Filter $name -File -Recurse -ErrorAction SilentlyContinue |
+              Where-Object { $_.FullName -notlike "$releaseDir\*" })
+            if ($matches.Count -eq 0) {
+              throw "Installer build did not create required file: $name. Workspace files: $((Get-ChildItem -LiteralPath $env:GITHUB_WORKSPACE -File -Recurse -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName) -join '; ')"
             }
+            $source = $matches[0].FullName
+            Write-Host "Staging $source"
             Copy-Item -LiteralPath $source -Destination $target -Force
             Get-Item -LiteralPath $target | Select-Object Name, Length
           }
