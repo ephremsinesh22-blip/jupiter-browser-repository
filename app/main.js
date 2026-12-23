@@ -24,6 +24,8 @@ async function initializeManagedUpdates() {
         const { Notification } = require("electron");
         managedUpdatesEnabled = true;
         managedUpdater = autoUpdater;
+        // ARM64 installs read a separate update manifest and installer package.
+        if (process.platform === "win32" && process.arch === "arm64") autoUpdater.channel = "latest-arm64";
         if (process.platform === "win32") app.setAppUserModelId("com.jupiterbrowser.desktop");
         autoUpdater.autoDownload = true;
         autoUpdater.autoInstallOnAppQuit = true;

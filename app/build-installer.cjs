@@ -50,32 +50,50 @@ async function buildInstaller() {
         path.join(rootDirectory, "package-lock.json")
     ]) updateVersion(file, version);
     console.log(`Building Jupiter ${version}${feed ? " with an update feed" : " for local installation"}.`);
+    const architecture = String(process.env.JUPITER_BUILD_ARCH || "x64").toLowerCase();
+    if (!["x64", "arm64"].includes(architecture)) throw new Error(`Unsupported Windows build architecture: ${architecture}`);
     const outputRoot = path.join(rootDirectory, "dist");
     fs.mkdirSync(outputRoot, { recursive: true });
     const staging = fs.mkdtempSync(path.join(outputRoot, ".installer-build-"));
     const restorePowerShell = useAvailablePowerShell();
     try {
         const { build, Platform, Arch } = require("electron-builder");
-        await build({
+        const buildConfig = {
             projectDir: appDirectory,
-            targets: Platform.WINDOWS.createTarget(["nsis"], Arch.x64),
-            config: { directories: { output: staging }, publish: feed ? [{ provider: "generic", url: feed }] : null },
+            targets: Platform.WINDOWS.createTarget(["nsis"], Arch[architecture]),
+            config: {
+                directories: { output: staging },
+                publish: feed ? [{ provider: "generic", url: feed }] : null,
+                win: {
+                    artifactName: architecture === "x64" ? "JupiterBrowser-Setup.${ext}" : "JupiterBrowser-Setup-ARM64.${ext}",
+                    // The optional desktop emulator binaries currently bundled for Windows are x64-only.
+                    ...(architecture === "arm64" ? { extraResources: [] } : {})
+                }
+            },
             publish: "never"
-        });
+        };
+        await build(buildConfig);
     } finally { restorePowerShell(); }
-    const name = "JupiterBrowser-Setup.exe";
+    const name = architecture === "x64" ? "JupiterBrowser-Setup.exe" : "JupiterBrowser-Setup-ARM64.exe";
     const installer = path.join(outputRoot, name);
     const releaseRoot = path.join(process.env.GITHUB_WORKSPACE || rootDirectory, "release-assets");
     if (!fs.existsSync(path.join(staging, name))) throw new Error(`The installer was not created. Build files are in ${staging}.`);
     if (feed && (!fs.existsSync(path.join(staging, `${name}.blockmap`)) || !fs.existsSync(path.join(staging, "latest.yml")))) {
         throw new Error(`Update files were not created. Build files are in ${staging}.`);
     }
-    for (const artifact of [name, `${name}.blockmap`, "latest.yml"]) {
-        const source = path.join(staging, artifact);
+    const manifestName = architecture === "x64" ? "latest.yml" : "latest-arm64.yml";
+    const artifacts = [
+        [name, name],
+        [`${name}.blockmap`, `${name}.blockmap`],
+        ["latest.yml", manifestName],
+        ...fs.readdirSync(staging).filter(file => file.endsWith(".nsis.7z")).map(file => [file, file])
+    ];
+    fs.mkdirSync(releaseRoot, { recursive: true });
+    for (const [sourceName, destinationName] of artifacts) {
+        const source = path.join(staging, sourceName);
         if (fs.existsSync(source)) {
-            fs.copyFileSync(source, path.join(outputRoot, artifact));
-            fs.mkdirSync(releaseRoot, { recursive: true });
-            fs.copyFileSync(source, path.join(releaseRoot, artifact));
+            fs.copyFileSync(source, path.join(outputRoot, destinationName));
+            fs.copyFileSync(source, path.join(releaseRoot, destinationName));
         }
     }
     try { fs.rmSync(staging, { recursive: true, force: true, maxRetries: 5, retryDelay: 1000 }); }
