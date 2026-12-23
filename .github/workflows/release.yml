@@ -51,7 +51,8 @@ jobs:
           $stagedInstaller = Join-Path $releaseDir "JupiterBrowser-Setup.exe"
           Copy-Item -LiteralPath $installer.FullName -Destination $stagedInstaller -Force
           $metadata = Get-Item -LiteralPath $stagedInstaller
-          $sha512 = [Convert]::ToBase64String((Get-FileHash -LiteralPath $stagedInstaller -Algorithm SHA512).Hash)
+          $sha512Hex = (Get-FileHash -LiteralPath $stagedInstaller -Algorithm SHA512).Hash
+          $sha512 = [Convert]::ToBase64String([Convert]::FromHexString($sha512Hex))
           $package = Get-Content (Join-Path $env:GITHUB_WORKSPACE "app/package.json") -Raw | ConvertFrom-Json
           $releaseDate = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fffZ")
           @(
