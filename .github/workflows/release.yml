@@ -40,16 +40,17 @@ jobs:
         shell: pwsh
         run: |
           $releaseDir = Join-Path $env:GITHUB_WORKSPACE "release-assets"
-          New-Item -ItemType Directory -Force -Path $releaseDir | Out-Null
-          $installer = Get-ChildItem -LiteralPath $env:GITHUB_WORKSPACE -Filter "JupiterBrowser-Setup.exe" -File -Recurse -ErrorAction SilentlyContinue |
-            Where-Object { $_.FullName -notlike "$releaseDir\*" } |
-            Sort-Object LastWriteTime -Descending |
-            Select-Object -First 1
-          if (-not $installer) {
-            throw "Installer build did not create JupiterBrowser-Setup.exe."
+          $builtInstaller = Join-Path $env:GITHUB_WORKSPACE "dist\JupiterBrowser-Setup.exe"
+          if (-not (Test-Path -LiteralPath $builtInstaller -PathType Leaf)) {
+            throw "Installer build did not create the expected file: $builtInstaller"
           }
+          $builtMetadata = Get-Item -LiteralPath $builtInstaller
+          if ($builtMetadata.Length -lt 100MB) {
+            throw "Refusing to publish an incomplete installer ($($builtMetadata.Length) bytes). Expected at least 100 MB."
+          }
+          New-Item -ItemType Directory -Force -Path $releaseDir | Out-Null
           $stagedInstaller = Join-Path $releaseDir "JupiterBrowser-Setup.exe"
-          Copy-Item -LiteralPath $installer.FullName -Destination $stagedInstaller -Force
+          Copy-Item -LiteralPath $builtInstaller -Destination $stagedInstaller -Force
           $metadata = Get-Item -LiteralPath $stagedInstaller
           $sha512Hex = (Get-FileHash -LiteralPath $stagedInstaller -Algorithm SHA512).Hash
           $sha512 = [Convert]::ToBase64String([Convert]::FromHexString($sha512Hex))
