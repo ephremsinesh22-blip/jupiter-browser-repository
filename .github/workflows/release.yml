@@ -41,23 +41,30 @@ jobs:
         run: |
           $releaseDir = Join-Path $env:GITHUB_WORKSPACE "release-assets"
           New-Item -ItemType Directory -Force -Path $releaseDir | Out-Null
-          $required = @(
-            "JupiterBrowser-Setup.exe",
-            "JupiterBrowser-Setup.exe.blockmap",
-            "latest.yml"
-          )
-          foreach ($name in $required) {
-            $target = Join-Path $releaseDir $name
-            $matches = @(Get-ChildItem -LiteralPath $env:GITHUB_WORKSPACE -Filter $name -File -Recurse -ErrorAction SilentlyContinue |
-              Where-Object { $_.FullName -notlike "$releaseDir\*" })
-            if ($matches.Count -eq 0) {
-              throw "Installer build did not create required file: $name. Workspace files: $((Get-ChildItem -LiteralPath $env:GITHUB_WORKSPACE -File -Recurse -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName) -join '; ')"
-            }
-            $source = $matches[0].FullName
-            Write-Host "Staging $source"
-            Copy-Item -LiteralPath $source -Destination $target -Force
-            Get-Item -LiteralPath $target | Select-Object Name, Length
+          $installer = Get-ChildItem -LiteralPath $env:GITHUB_WORKSPACE -Filter "JupiterBrowser-Setup.exe" -File -Recurse -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -notlike "$releaseDir\*" } |
+            Sort-Object LastWriteTime -Descending |
+            Select-Object -First 1
+          if (-not $installer) {
+            throw "Installer build did not create JupiterBrowser-Setup.exe."
           }
+          $stagedInstaller = Join-Path $releaseDir "JupiterBrowser-Setup.exe"
+          Copy-Item -LiteralPath $installer.FullName -Destination $stagedInstaller -Force
+          $metadata = Get-Item -LiteralPath $stagedInstaller
+          $sha512 = [Convert]::ToBase64String((Get-FileHash -LiteralPath $stagedInstaller -Algorithm SHA512).Hash)
+          $package = Get-Content (Join-Path $env:GITHUB_WORKSPACE "app/package.json") -Raw | ConvertFrom-Json
+          $releaseDate = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fffZ")
+          @(
+            "version: $($package.version)"
+            "files:"
+            "  - url: JupiterBrowser-Setup.exe"
+            "    sha512: $sha512"
+            "    size: $($metadata.Length)"
+            "path: JupiterBrowser-Setup.exe"
+            "sha512: $sha512"
+            "releaseDate: '$releaseDate'"
+          ) | Set-Content -LiteralPath (Join-Path $releaseDir "latest.yml") -Encoding utf8
+          Get-Item -LiteralPath $stagedInstaller, (Join-Path $releaseDir "latest.yml") | Select-Object Name, Length
 
       - name: Read release version
         id: version
@@ -78,7 +85,6 @@ jobs:
           $releaseDir = Join-Path $env:GITHUB_WORKSPACE "release-assets"
           $assets = @(
             (Join-Path $releaseDir "JupiterBrowser-Setup.exe"),
-            (Join-Path $releaseDir "JupiterBrowser-Setup.exe.blockmap"),
             (Join-Path $releaseDir "latest.yml")
           )
 
