@@ -36,12 +36,22 @@ jobs:
       - name: Build the installer and update files
         run: node app/build-installer.cjs
 
-      - name: Resolve release asset path
-        id: assets
+      - name: Verify staged release files
         shell: pwsh
         run: |
-          $releaseDir = (Join-Path $env:GITHUB_WORKSPACE "release-assets").Replace('\', '/')
-          "root=$releaseDir" >> $env:GITHUB_OUTPUT
+          $releaseDir = Join-Path $env:GITHUB_WORKSPACE "release-assets"
+          $required = @(
+            "JupiterBrowser-Setup.exe",
+            "JupiterBrowser-Setup.exe.blockmap",
+            "latest.yml"
+          )
+          foreach ($name in $required) {
+            $file = Join-Path $releaseDir $name
+            if (-not (Test-Path -LiteralPath $file -PathType Leaf)) {
+              throw "Release build did not stage required file: $file"
+            }
+            Get-Item -LiteralPath $file | Select-Object Name, Length
+          }
 
       - name: Read release version
         id: version
@@ -51,14 +61,30 @@ jobs:
           "version=$($package.version)" >> $env:GITHUB_OUTPUT
 
       - name: Create or update the GitHub release
-        uses: softprops/action-gh-release@v3
-        with:
-          tag_name: v${{ steps.version.outputs.version }}
-          name: Jupiter Browser
-          body: Jupiter Browser update. The app will download this update in the background.
-          target_commitish: ${{ github.sha }}
-          files: |
-            ${{ steps.assets.outputs.root }}/JupiterBrowser-Setup.exe
-            ${{ steps.assets.outputs.root }}/JupiterBrowser-Setup.exe.blockmap
-            ${{ steps.assets.outputs.root }}/latest.yml
-          fail_on_unmatched_files: true
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $tag = "v$env:RELEASE_VERSION"
+          $repo = $env:GITHUB_REPOSITORY
+          $releaseDir = Join-Path $env:GITHUB_WORKSPACE "release-assets"
+          $assets = @(
+            (Join-Path $releaseDir "JupiterBrowser-Setup.exe"),
+            (Join-Path $releaseDir "JupiterBrowser-Setup.exe.blockmap"),
+            (Join-Path $releaseDir "latest.yml")
+          )
+
+          gh release view $tag --repo $repo *> $null
+          $releaseExists = $LASTEXITCODE -eq 0
+          if ($releaseExists) {
+            gh release edit $tag --repo $repo --title "Jupiter Browser" --notes "Jupiter Browser update. The app will download this update in the background."
+            if ($LASTEXITCODE -ne 0) { throw "Could not update release $tag." }
+          } else {
+            gh release create $tag --repo $repo --target $env:GITHUB_SHA --title "Jupiter Browser" --notes "Jupiter Browser update. The app will download this update in the background."
+            if ($LASTEXITCODE -ne 0) { throw "Could not create release $tag." }
+          }
+
+          gh release upload $tag @assets --repo $repo --clobber
+          if ($LASTEXITCODE -ne 0) { throw "Could not upload installer assets to release $tag." }
