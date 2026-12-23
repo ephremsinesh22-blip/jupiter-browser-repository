@@ -40,9 +40,12 @@ jobs:
         shell: pwsh
         run: |
           $releaseDir = Join-Path $env:GITHUB_WORKSPACE "release-assets"
-          $builtInstaller = Join-Path $env:GITHUB_WORKSPACE "dist\JupiterBrowser-Setup.exe"
+          $builtInstaller = Join-Path $releaseDir "JupiterBrowser-Setup.exe"
           if (-not (Test-Path -LiteralPath $builtInstaller -PathType Leaf)) {
-            throw "Installer build did not create the expected file: $builtInstaller"
+            $candidates = Get-ChildItem -LiteralPath $env:GITHUB_WORKSPACE -Filter "JupiterBrowser-Setup.exe" -File -Recurse -ErrorAction SilentlyContinue |
+              Select-Object FullName, Length
+            $details = if ($candidates) { $candidates | Format-Table -AutoSize | Out-String } else { "No JupiterBrowser-Setup.exe files were found." }
+            throw "Installer build did not create the expected release file: $builtInstaller`nFound candidates:`n$details"
           }
           $builtMetadata = Get-Item -LiteralPath $builtInstaller
           if ($builtMetadata.Length -lt 100MB) {
