@@ -82,13 +82,13 @@ async function buildInstaller() {
         throw new Error(`The offline installer is unexpectedly small. Build files are in ${staging}.`);
     }
     const manifestName = architecture === "x64" ? "latest.yml" : "latest-arm64.yml";
-    if (feed && (!fs.existsSync(path.join(staging, `${name}.blockmap`)) || !fs.existsSync(path.join(staging, manifestName)))) {
+    if (feed && (!fs.existsSync(path.join(staging, `${name}.blockmap`)) || !fs.existsSync(path.join(staging, "latest.yml")))) {
         throw new Error(`Update files were not created. Build files are in ${staging}.`);
     }
     const artifacts = [
         [name, name],
         [`${name}.blockmap`, `${name}.blockmap`],
-        [manifestName, manifestName]
+        ["latest.yml", manifestName]
     ];
     fs.mkdirSync(releaseRoot, { recursive: true });
     for (const [sourceName, destinationName] of artifacts) {
