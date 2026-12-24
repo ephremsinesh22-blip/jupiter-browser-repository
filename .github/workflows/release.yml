@@ -1,4 +1,4 @@
-name: Build and publish Jupiter updates
+name: Build and publish Jupiter Browser
 
 on:
   push:
@@ -19,10 +19,6 @@ concurrency:
 jobs:
   build:
     runs-on: windows-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        arch: [x64, arm64]
     steps:
       - name: Check out Jupiter
         uses: actions/checkout@v4
@@ -37,113 +33,60 @@ jobs:
       - name: Install build dependencies
         run: npm ci --prefix app
 
-      - name: Build the installer and update files
+      - name: Build x64 installer and update files
         run: node app/build-installer.cjs
         env:
-          JUPITER_BUILD_ARCH: ${{ matrix.arch }}
+          JUPITER_BUILD_ARCH: x64
 
-      - name: Upload architecture build files
-        uses: actions/upload-artifact@v4
-        with:
-          name: jupiter-${{ matrix.arch }}
-          path: dist/
-          if-no-files-found: error
-          retention-days: 1
+      - name: Build ARM64 installer and update files
+        run: node app/build-installer.cjs --keep-version
+        env:
+          JUPITER_BUILD_ARCH: arm64
 
-  release:
-    needs: build
-    runs-on: windows-latest
-    steps:
-      - name: Check out Jupiter
-        uses: actions/checkout@v4
-
-      - name: Download architecture builds
-        uses: actions/download-artifact@v4
-        with:
-          pattern: jupiter-*
-          path: release-assets
-          merge-multiple: true
-
-      - name: Write architecture update metadata
+      - name: Check release files
         shell: pwsh
         run: |
           $releaseDir = Join-Path $env:GITHUB_WORKSPACE "release-assets"
-          $baseVersion = (Get-Content (Join-Path $env:GITHUB_WORKSPACE "app/package.json") -Raw | ConvertFrom-Json).version
-          $versionParts = $baseVersion.Split('.')
-          $version = "$($versionParts[0]).$($versionParts[1]).$([int]$versionParts[2] + [int]$env:GITHUB_RUN_NUMBER)"
-          $releaseDate = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fffZ")
-          $architectures = @(
-            @{ Key = "x64"; Installer = "JupiterBrowser-Setup.exe"; Manifest = "latest.yml"; Pattern = "*-x64.nsis.7z" },
-            @{ Key = "arm64"; Installer = "JupiterBrowser-Setup-ARM64.exe"; Manifest = "latest-arm64.yml"; Pattern = "*-arm64.nsis.7z" }
+          $required = @(
+            "JupiterBrowser-Setup.exe", "JupiterBrowser-Setup.exe.blockmap", "latest.yml",
+            "JupiterBrowser-Setup-ARM64.exe", "JupiterBrowser-Setup-ARM64.exe.blockmap", "latest-arm64.yml"
           )
-          foreach ($arch in $architectures) {
-            $installerPath = Join-Path $releaseDir $arch.Installer
-            $packageFile = Get-ChildItem -LiteralPath $releaseDir -Filter $arch.Pattern -File | Select-Object -First 1
-            if (-not (Test-Path -LiteralPath $installerPath) -or -not $packageFile -or $packageFile.Length -lt 100MB) {
-              throw "Missing or invalid $($arch.Key) installer/package in $releaseDir."
-            }
-            $installerInfo = Get-Item -LiteralPath $installerPath
-            $installerSha = [Convert]::ToBase64String([Convert]::FromHexString((Get-FileHash -LiteralPath $installerPath -Algorithm SHA512).Hash))
-            $packageSha = [Convert]::ToBase64String([Convert]::FromHexString((Get-FileHash -LiteralPath $packageFile.FullName -Algorithm SHA512).Hash))
-            @(
-              "version: $version"
-              "files:"
-              "  - url: $($arch.Installer)"
-              "    sha512: $installerSha"
-              "    size: $($installerInfo.Length)"
-              "path: $($arch.Installer)"
-              "sha512: $installerSha"
-              "releaseDate: '$releaseDate'"
-              "packages:"
-              "  $($arch.Key):"
-              "    file: $($packageFile.Name)"
-              "    sha512: $packageSha"
-              "    size: $($packageFile.Length)"
-            ) | Set-Content -LiteralPath (Join-Path $releaseDir $arch.Manifest) -Encoding utf8
+          foreach ($name in $required) {
+            $file = Join-Path $releaseDir $name
+            if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw "Missing release file: $name" }
+            Write-Host "$name $((Get-Item -LiteralPath $file).Length) bytes"
           }
-          Get-ChildItem -LiteralPath $releaseDir -File | Select-Object Name, Length
-
-      - name: Read release version
-        id: version
-        shell: pwsh
-        run: |
-          $package = Get-Content app/package.json -Raw | ConvertFrom-Json
-          $parts = $package.version.Split('.')
-          $version = "$($parts[0]).$($parts[1]).$([int]$parts[2] + [int]$env:GITHUB_RUN_NUMBER)"
-          "version=$version" >> $env:GITHUB_OUTPUT
 
       - name: Create or update the GitHub release
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_VERSION: ${{ steps.version.outputs.version }}
         run: |
           $ErrorActionPreference = "Stop"
-          $tag = "v$env:RELEASE_VERSION"
+          $tag = "jupiter-$($env:GITHUB_SHA.Substring(0, 12))"
           $repo = $env:GITHUB_REPOSITORY
           $releaseDir = Join-Path $env:GITHUB_WORKSPACE "release-assets"
           $installer = Join-Path $releaseDir "JupiterBrowser-Setup.exe"
-          $x64Payload = Get-ChildItem -LiteralPath $releaseDir -Filter "*-x64.nsis.7z" -File | Select-Object -First 1
-          $armPayload = Get-ChildItem -LiteralPath $releaseDir -Filter "*-arm64.nsis.7z" -File | Select-Object -First 1
-          if (-not $x64Payload -or -not $armPayload) { throw "One or more NSIS app payloads are missing from $releaseDir." }
           $assets = @(
             "$installer#Jupiter Browser Installer (64-bit)",
-            "$($x64Payload.FullName)#Jupiter Browser Package (64-bit)",
-            "$(Join-Path $releaseDir 'latest.yml')#Update metadata (64-bit)",
+            "$(Join-Path $releaseDir 'JupiterBrowser-Setup.exe.blockmap')#64-bit update data",
+            "$(Join-Path $releaseDir 'latest.yml')#64-bit update metadata",
             "$(Join-Path $releaseDir 'JupiterBrowser-Setup-ARM64.exe')#Jupiter Browser Installer (ARM64)",
-            "$($armPayload.FullName)#Jupiter Browser Package (ARM64)",
-            "$(Join-Path $releaseDir 'latest-arm64.yml')#Update metadata (ARM64)"
+            "$(Join-Path $releaseDir 'JupiterBrowser-Setup-ARM64.exe.blockmap')#ARM64 update data",
+            "$(Join-Path $releaseDir 'latest-arm64.yml')#ARM64 update metadata"
           )
 
           gh release view $tag --repo $repo *> $null
           $releaseExists = $LASTEXITCODE -eq 0
           if ($releaseExists) {
-            gh release edit $tag --repo $repo --title "Jupiter Browser" --notes "Jupiter Browser update. The app will download this update in the background."
+            gh release edit $tag --repo $repo --title "Jupiter Browser" --notes "Jupiter Browser downloads and automatic updates."
             if ($LASTEXITCODE -ne 0) { throw "Could not update release $tag." }
           } else {
-            gh release create $tag --repo $repo --target $env:GITHUB_SHA --title "Jupiter Browser" --notes "Jupiter Browser update. The app will download this update in the background."
+            gh release create $tag --repo $repo --target $env:GITHUB_SHA --title "Jupiter Browser" --notes "Jupiter Browser downloads and automatic updates." --draft
             if ($LASTEXITCODE -ne 0) { throw "Could not create release $tag." }
           }
 
           gh release upload $tag @assets --repo $repo --clobber
           if ($LASTEXITCODE -ne 0) { throw "Could not upload installer assets to release $tag." }
+          gh release edit $tag --repo $repo --draft=false --latest
+          if ($LASTEXITCODE -ne 0) { throw "Could not publish release $tag." }

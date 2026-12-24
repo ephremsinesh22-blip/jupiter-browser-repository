@@ -78,15 +78,17 @@ async function buildInstaller() {
     const installer = path.join(outputRoot, name);
     const releaseRoot = path.join(rootDirectory, "release-assets");
     if (!fs.existsSync(path.join(staging, name))) throw new Error(`The installer was not created. Build files are in ${staging}.`);
-    if (feed && (!fs.existsSync(path.join(staging, `${name}.blockmap`)) || !fs.existsSync(path.join(staging, "latest.yml")))) {
-        throw new Error(`Update files were not created. Build files are in ${staging}.`);
+    if (fs.statSync(path.join(staging, name)).size < 100 * 1024 * 1024) {
+        throw new Error(`The offline installer is unexpectedly small. Build files are in ${staging}.`);
     }
     const manifestName = architecture === "x64" ? "latest.yml" : "latest-arm64.yml";
+    if (feed && (!fs.existsSync(path.join(staging, `${name}.blockmap`)) || !fs.existsSync(path.join(staging, manifestName)))) {
+        throw new Error(`Update files were not created. Build files are in ${staging}.`);
+    }
     const artifacts = [
         [name, name],
         [`${name}.blockmap`, `${name}.blockmap`],
-        ["latest.yml", manifestName],
-        ...fs.readdirSync(staging).filter(file => file.endsWith(".nsis.7z")).map(file => [file, file])
+        [manifestName, manifestName]
     ];
     fs.mkdirSync(releaseRoot, { recursive: true });
     for (const [sourceName, destinationName] of artifacts) {
