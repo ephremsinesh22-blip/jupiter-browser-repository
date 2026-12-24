@@ -23,6 +23,32 @@ jobs:
       - name: Check out Jupiter
         uses: actions/checkout@v4
 
+      - name: Retag the existing Jupiter release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $repo = $env:GITHUB_REPOSITORY
+          $oldTag = 'v1.1.141'
+          $newTag = 'jupiter-release-copper'
+          $releaseJson = gh api "repos/$repo/releases/tags/$oldTag" 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            $releaseJson = gh api "repos/$repo/releases/tags/$newTag"
+            if ($LASTEXITCODE -ne 0) { throw 'Could not locate the requested release.' }
+          }
+          $release = $releaseJson | ConvertFrom-Json
+          $reference = gh api "repos/$repo/git/ref/tags/$oldTag" | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { throw 'Could not read the original tag.' }
+          gh api "repos/$repo/git/ref/tags/$newTag" *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh api --method POST "repos/$repo/git/refs" -f "ref=refs/tags/$newTag" -f "sha=$($reference.object.sha)" *> $null
+            if ($LASTEXITCODE -ne 0) { throw 'Could not create the replacement tag.' }
+          }
+          gh api --method PATCH "repos/$repo/releases/$($release.id)" -f "tag_name=$newTag" -f 'name=Jupiter Browser' -f 'body=Jupiter Browser downloads, installers, and automatic updates.' *> $null
+          if ($LASTEXITCODE -ne 0) { throw 'Could not update the release.' }
+          Write-Host "Updated release $($release.id); existing assets were preserved."
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
