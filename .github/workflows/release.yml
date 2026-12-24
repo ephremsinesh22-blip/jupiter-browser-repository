@@ -29,25 +29,31 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $repo = $env:GITHUB_REPOSITORY
-          $oldTag = 'v1.1.141'
+          $base = "https://api.github.com/repos/$env:GITHUB_REPOSITORY"
+          $headers = @{
+            Authorization = "Bearer $env:GH_TOKEN"
+            Accept = "application/vnd.github+json"
+            "X-GitHub-Api-Version" = "2022-11-28"
+          }
+          $releaseId = 494829491
           $newTag = 'jupiter-release-copper'
-          $releaseJson = gh api "repos/$repo/releases/tags/$oldTag" 2>$null
-          if ($LASTEXITCODE -ne 0) {
-            $releaseJson = gh api "repos/$repo/releases/tags/$newTag"
-            if ($LASTEXITCODE -ne 0) { throw 'Could not locate the requested release.' }
+          $release = Invoke-RestMethod -Uri "$base/releases/$releaseId" -Headers $headers
+          if ($release.tag_name -notin @('v1.1.141', $newTag)) {
+            throw "Unexpected release tag: $($release.tag_name)"
           }
-          $release = $releaseJson | ConvertFrom-Json
-          $reference = gh api "repos/$repo/git/ref/tags/$oldTag" | ConvertFrom-Json
-          if ($LASTEXITCODE -ne 0) { throw 'Could not read the original tag.' }
-          gh api "repos/$repo/git/ref/tags/$newTag" *> $null
-          if ($LASTEXITCODE -ne 0) {
-            gh api --method POST "repos/$repo/git/refs" -f "ref=refs/tags/$newTag" -f "sha=$($reference.object.sha)" *> $null
-            if ($LASTEXITCODE -ne 0) { throw 'Could not create the replacement tag.' }
+          $refs = @(Invoke-RestMethod -Uri "$base/git/matching-refs/tags/$newTag" -Headers $headers)
+          if ($refs.Count -eq 0) {
+            $original = Invoke-RestMethod -Uri "$base/git/ref/tags/v1.1.141" -Headers $headers
+            $body = @{ ref = "refs/tags/$newTag"; sha = $original.object.sha } | ConvertTo-Json
+            Invoke-RestMethod -Method Post -Uri "$base/git/refs" -Headers $headers -ContentType 'application/json' -Body $body | Out-Null
           }
-          gh api --method PATCH "repos/$repo/releases/$($release.id)" -f "tag_name=$newTag" -f 'name=Jupiter Browser' -f 'body=Jupiter Browser downloads, installers, and automatic updates.' *> $null
-          if ($LASTEXITCODE -ne 0) { throw 'Could not update the release.' }
-          Write-Host "Updated release $($release.id); existing assets were preserved."
+          $body = @{
+            tag_name = $newTag
+            name = 'Jupiter Browser'
+            body = 'Jupiter Browser downloads, installers, and automatic updates.'
+          } | ConvertTo-Json
+          Invoke-RestMethod -Method Patch -Uri "$base/releases/$releaseId" -Headers $headers -ContentType 'application/json' -Body $body | Out-Null
+          Write-Host "Updated release $releaseId. Existing assets were preserved."
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
