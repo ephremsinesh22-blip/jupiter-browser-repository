@@ -76,41 +76,7 @@ jobs:
           JUPITER_BUILD_ARCH: arm64
 
       - name: Write architecture update metadata
-        shell: pwsh
-        run: |
-          $releaseDir = Join-Path $env:GITHUB_WORKSPACE "release-assets"
-          $version = (Get-Content (Join-Path $env:GITHUB_WORKSPACE "app/package.json") -Raw | ConvertFrom-Json).version
-          $releaseDate = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fffZ")
-          $architectures = @(
-            @{ Key = "x64"; Installer = "JupiterBrowser-Setup.exe"; Package = "JupiterBrowser-x64.nsis.7z"; Manifest = "latest.yml" },
-            @{ Key = "arm64"; Installer = "JupiterBrowser-Setup-ARM64.exe"; Package = "JupiterBrowser-arm64.nsis.7z"; Manifest = "latest-arm64.yml" }
-          )
-          foreach ($arch in $architectures) {
-            $installerPath = Join-Path $releaseDir $arch.Installer
-            $packagePath = Join-Path $releaseDir $arch.Package
-            foreach ($file in @($installerPath, $packagePath)) {
-              if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw "Missing release file: $file" }
-            }
-            $installerInfo = Get-Item -LiteralPath $installerPath
-            $packageInfo = Get-Item -LiteralPath $packagePath
-            $installerSha = [Convert]::ToBase64String([Convert]::FromHexString((Get-FileHash -LiteralPath $installerPath -Algorithm SHA512).Hash))
-            $packageSha = [Convert]::ToBase64String([Convert]::FromHexString((Get-FileHash -LiteralPath $packagePath -Algorithm SHA512).Hash))
-            @(
-              "version: $version"
-              "files:"
-              "  - url: $($arch.Installer)"
-              "    sha512: $installerSha"
-              "    size: $($installerInfo.Length)"
-              "path: $($arch.Installer)"
-              "sha512: $installerSha"
-              "releaseDate: '$releaseDate'"
-              "packages:"
-              "  $($arch.Key):"
-              "    file: $($arch.Package)"
-              "    sha512: $packageSha"
-              "    size: $($packageInfo.Length)"
-            ) | Set-Content -LiteralPath (Join-Path $releaseDir $arch.Manifest) -Encoding utf8
-          }
+        run: node app/write-release-manifests.cjs
 
       - name: Check release files
         shell: pwsh
