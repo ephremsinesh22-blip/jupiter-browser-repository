@@ -90,6 +90,13 @@ async function buildInstaller() {
         [`${name}.blockmap`, `${name}.blockmap`],
         ["latest.yml", manifestName]
     ];
+    const packageFiles = fs.readdirSync(staging).filter(file => file.endsWith(".nsis.7z"));
+    const packagePattern = architecture === "x64" ? /-x64\.nsis\.7z$/i : /-arm64\.nsis\.7z$/i;
+    const nsisPackageFile = packageFiles.find(file => packagePattern.test(file));
+    if (!nsisPackageFile || fs.statSync(path.join(staging, nsisPackageFile)).size < 100 * 1024 * 1024) {
+        throw new Error(`The ${architecture} update package is missing or unexpectedly small. Build files are in ${staging}.`);
+    }
+    artifacts.push([nsisPackageFile, `JupiterBrowser-${architecture}.nsis.7z`]);
     fs.mkdirSync(releaseRoot, { recursive: true });
     for (const [sourceName, destinationName] of artifacts) {
         const source = path.join(staging, sourceName);
