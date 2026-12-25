@@ -23,38 +23,6 @@ jobs:
       - name: Check out Jupiter
         uses: actions/checkout@v4
 
-      - name: Retag the existing Jupiter release
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $base = "https://api.github.com/repos/$env:GITHUB_REPOSITORY"
-          $headers = @{
-            Authorization = "Bearer $env:GH_TOKEN"
-            Accept = "application/vnd.github+json"
-            "X-GitHub-Api-Version" = "2022-11-28"
-          }
-          $releaseId = 494829491
-          $newTag = 'jupiter-release-copper'
-          $release = Invoke-RestMethod -Uri "$base/releases/$releaseId" -Headers $headers
-          if ($release.tag_name -notin @('v1.1.141', $newTag)) {
-            throw "Unexpected release tag: $($release.tag_name)"
-          }
-          $refs = @(Invoke-RestMethod -Uri "$base/git/matching-refs/tags/$newTag" -Headers $headers)
-          if ($refs.Count -eq 0) {
-            $original = Invoke-RestMethod -Uri "$base/git/ref/tags/v1.1.141" -Headers $headers
-            $body = @{ ref = "refs/tags/$newTag"; sha = $original.object.sha } | ConvertTo-Json
-            Invoke-RestMethod -Method Post -Uri "$base/git/refs" -Headers $headers -ContentType 'application/json' -Body $body | Out-Null
-          }
-          $body = @{
-            tag_name = $newTag
-            name = 'Jupiter Browser'
-            body = 'Jupiter Browser downloads, installers, and automatic updates.'
-          } | ConvertTo-Json
-          Invoke-RestMethod -Method Patch -Uri "$base/releases/$releaseId" -Headers $headers -ContentType 'application/json' -Body $body | Out-Null
-          Write-Host "Updated release $releaseId. Existing assets were preserved."
-
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -74,28 +42,6 @@ jobs:
         run: node app/build-installer.cjs --keep-version
         env:
           JUPITER_BUILD_ARCH: arm64
-
-      - name: Stage installer files from dist
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $distDir = Join-Path $env:GITHUB_WORKSPACE 'dist'
-          $releaseDir = Join-Path $env:GITHUB_WORKSPACE 'release-assets'
-          $expected = @(
-            'JupiterBrowser-Setup.exe', 'JupiterBrowser-x64.nsis.7z',
-            'JupiterBrowser-Setup-ARM64.exe', 'JupiterBrowser-arm64.nsis.7z'
-          )
-          New-Item -ItemType Directory -Force -Path $releaseDir | Out-Null
-          foreach ($name in $expected) {
-            $source = Join-Path $distDir $name
-            if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
-              $found = Get-ChildItem -LiteralPath $distDir -File -Recurse -ErrorAction SilentlyContinue | Select-Object Name,Length
-              if ($found) { $found | Format-Table -AutoSize | Out-String | Write-Host }
-              throw "Build output is missing $source"
-            }
-            Copy-Item -LiteralPath $source -Destination (Join-Path $releaseDir $name) -Force
-          }
-          Get-ChildItem -LiteralPath $releaseDir -File | Select-Object Name,Length | Format-Table -AutoSize
 
       - name: Write architecture update metadata
         run: node app/write-release-manifests.cjs
