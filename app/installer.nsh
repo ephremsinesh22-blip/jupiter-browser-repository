@@ -26,10 +26,6 @@ jupiterOlderDownloadsChecked:
   Pop $R0
 !macroend
 
-!macro customInstall
-  WriteUninstaller "$INSTDIR\${UNINSTALL_FILENAME}"
-!macroend
-
 !ifndef BUILD_UNINSTALLER
 Function JupiterProcessOlderDownloadsIn
   Exch $0

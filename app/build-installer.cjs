@@ -76,7 +76,7 @@ async function buildInstaller() {
     } finally { restorePowerShell(); }
     const name = architecture === "x64" ? "JupiterBrowser-Setup.exe" : "JupiterBrowser-Setup-ARM64.exe";
     const installer = path.join(outputRoot, name);
-    const releaseRoot = path.join(rootDirectory, "release-assets");
+    const releaseRoot = path.join(process.env.GITHUB_WORKSPACE || rootDirectory, "release-assets");
     if (!fs.existsSync(path.join(staging, name))) throw new Error(`The installer was not created. Build files are in ${staging}.`);
     if (fs.statSync(path.join(staging, name)).size < 100 * 1024 * 1024) {
         throw new Error(`The offline installer is unexpectedly small. Build files are in ${staging}.`);

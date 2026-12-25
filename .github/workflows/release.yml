@@ -75,6 +75,28 @@ jobs:
         env:
           JUPITER_BUILD_ARCH: arm64
 
+      - name: Stage installer files from dist
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $distDir = Join-Path $env:GITHUB_WORKSPACE 'dist'
+          $releaseDir = Join-Path $env:GITHUB_WORKSPACE 'release-assets'
+          $expected = @(
+            'JupiterBrowser-Setup.exe', 'JupiterBrowser-x64.nsis.7z',
+            'JupiterBrowser-Setup-ARM64.exe', 'JupiterBrowser-arm64.nsis.7z'
+          )
+          New-Item -ItemType Directory -Force -Path $releaseDir | Out-Null
+          foreach ($name in $expected) {
+            $source = Join-Path $distDir $name
+            if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
+              $found = Get-ChildItem -LiteralPath $distDir -File -Recurse -ErrorAction SilentlyContinue | Select-Object Name,Length
+              if ($found) { $found | Format-Table -AutoSize | Out-String | Write-Host }
+              throw "Build output is missing $source"
+            }
+            Copy-Item -LiteralPath $source -Destination (Join-Path $releaseDir $name) -Force
+          }
+          Get-ChildItem -LiteralPath $releaseDir -File | Select-Object Name,Length | Format-Table -AutoSize
+
       - name: Write architecture update metadata
         run: node app/write-release-manifests.cjs
 
