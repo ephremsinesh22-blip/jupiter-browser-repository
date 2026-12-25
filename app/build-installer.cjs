@@ -55,24 +55,33 @@ async function buildInstaller() {
     const outputRoot = path.join(rootDirectory, "dist");
     fs.mkdirSync(outputRoot, { recursive: true });
     const staging = fs.mkdtempSync(path.join(outputRoot, ".installer-build-"));
+    const packageStaging = fs.mkdtempSync(path.join(outputRoot, ".update-package-build-"));
     const restorePowerShell = useAvailablePowerShell();
     try {
         const { build, Platform, Arch } = require("electron-builder");
-        const buildConfig = {
+        const buildConfig = (target, output, extraConfig = {}) => ({
             projectDir: appDirectory,
-            targets: Platform.WINDOWS.createTarget(["nsis"], Arch[architecture]),
+            targets: Platform.WINDOWS.createTarget([target], Arch[architecture]),
             config: {
-                directories: { output: staging },
+                directories: { output },
                 publish: feed ? [{ provider: "generic", url: feed }] : null,
                 win: {
                     artifactName: architecture === "x64" ? "JupiterBrowser-Setup.${ext}" : "JupiterBrowser-Setup-ARM64.${ext}",
                     // The optional desktop emulator binaries currently bundled for Windows are x64-only.
                     ...(architecture === "arm64" ? { extraResources: [] } : {})
-                }
+                },
+                ...extraConfig
             },
             publish: "never"
-        };
-        await build(buildConfig);
+        });
+        await build(buildConfig("nsis", staging));
+
+        // A regular NSIS build embeds its .nsis.7z payload in the offline installer
+        // and deletes the temporary archive when packaging finishes. Build nsis-web
+        // separately so electron-builder retains the same payload for auto-updates.
+        await build(buildConfig("nsis-web", packageStaging, {
+            nsisWeb: { artifactName: "JupiterBrowser-Update-Package-Carrier-" + architecture + ".${ext}" }
+        }));
     } finally { restorePowerShell(); }
     const name = architecture === "x64" ? "JupiterBrowser-Setup.exe" : "JupiterBrowser-Setup-ARM64.exe";
     const installer = path.join(outputRoot, name);
@@ -90,16 +99,19 @@ async function buildInstaller() {
         [`${name}.blockmap`, `${name}.blockmap`],
         ["latest.yml", manifestName]
     ];
-    const packageFiles = fs.readdirSync(staging).filter(file => file.endsWith(".nsis.7z"));
+    const packageOutput = path.join(packageStaging, "nsis-web");
+    const packageFiles = fs.existsSync(packageOutput)
+        ? fs.readdirSync(packageOutput).filter(file => file.endsWith(".nsis.7z"))
+        : [];
     const packagePattern = architecture === "x64" ? /-x64\.nsis\.7z$/i : /-arm64\.nsis\.7z$/i;
     const nsisPackageFile = packageFiles.find(file => packagePattern.test(file));
-    if (!nsisPackageFile || fs.statSync(path.join(staging, nsisPackageFile)).size < 100 * 1024 * 1024) {
-        throw new Error(`The ${architecture} update package is missing or unexpectedly small. Build files are in ${staging}.`);
+    if (!nsisPackageFile || fs.statSync(path.join(packageOutput, nsisPackageFile)).size < 100 * 1024 * 1024) {
+        throw new Error(`The ${architecture} update package is missing or unexpectedly small. Package build files are in ${packageStaging}.`);
     }
-    artifacts.push([nsisPackageFile, `JupiterBrowser-${architecture}.nsis.7z`]);
+    artifacts.push([path.join(packageOutput, nsisPackageFile), `JupiterBrowser-${architecture}.nsis.7z`]);
     fs.mkdirSync(releaseRoot, { recursive: true });
     for (const [sourceName, destinationName] of artifacts) {
-        const source = path.join(staging, sourceName);
+        const source = path.isAbsolute(sourceName) ? sourceName : path.join(staging, sourceName);
         if (fs.existsSync(source)) {
             fs.copyFileSync(source, path.join(outputRoot, destinationName));
             fs.copyFileSync(source, path.join(releaseRoot, destinationName));
@@ -108,6 +120,8 @@ async function buildInstaller() {
     console.log(`Release assets staged in ${releaseRoot}: ${fs.readdirSync(releaseRoot).join(", ") || "(empty)"}`);
     try { fs.rmSync(staging, { recursive: true, force: true, maxRetries: 5, retryDelay: 1000 }); }
     catch (error) { console.warn(`Could not remove build directory ${staging}: ${error.message}`); }
+    try { fs.rmSync(packageStaging, { recursive: true, force: true, maxRetries: 5, retryDelay: 1000 }); }
+    catch (error) { console.warn(`Could not remove package build directory ${packageStaging}: ${error.message}`); }
     console.log(`Created ${installer}`);
     if (!feed) console.log("This installer has no update feed. Set JUPITER_UPDATE_URL for an automatic update release.");
 }
