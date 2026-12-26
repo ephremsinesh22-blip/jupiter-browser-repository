@@ -29,6 +29,10 @@ async function initializeManagedUpdates() {
         if (process.platform === "win32") app.setAppUserModelId("com.jupiterbrowser.desktop");
         autoUpdater.autoDownload = true;
         autoUpdater.autoInstallOnAppQuit = true;
+        // Releases contain a complete offline installer. Download it directly
+        // because the versionless release URL has no previous blockmap.
+        autoUpdater.disableWebInstaller = true;
+        autoUpdater.disableDifferentialDownload = true;
         const notify = (title, body) => {
             if (Notification.isSupported()) new Notification({ title, body }).show();
         };

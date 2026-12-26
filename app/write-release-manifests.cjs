@@ -80,11 +80,6 @@ async function writeManifests() {
             `path: ${build.installer}`,
             `sha512: ${installer.sha512}`,
             `releaseDate: '${releaseDate}'`,
-            "packages:",
-            `  ${build.key}:`,
-            `    file: ${build.package}`,
-            `    sha512: ${appPackage.sha512}`,
-            `    size: ${appPackage.size}`,
             "",
         ].join("\n");
         fs.writeFileSync(path.join(releaseDir, build.manifest), manifest, "utf8");
