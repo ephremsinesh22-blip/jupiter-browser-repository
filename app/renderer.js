@@ -2831,6 +2831,38 @@ window.jupiterAPI.getCurrentProfile().then(profile => {
 }).catch(() => {});
 void restoreBrowserSession();
 const relaunchUpdateButton = document.getElementById("relaunchUpdateButton");
+const updateStatusText = document.getElementById("managedUpdateStatus");
+const checkUpdatesButton = document.getElementById("checkManagedUpdates");
+const restartUpdateButton = document.getElementById("restartManagedUpdate");
+if (updateStatusText && checkUpdatesButton && restartUpdateButton) {
+    const renderUpdateStatus = status => {
+        if (!status?.state) return;
+        updateStatusText.textContent = status.message || "Update status unavailable.";
+        checkUpdatesButton.disabled = ["unavailable", "checking", "downloading", "ready"].includes(status.state);
+        restartUpdateButton.disabled = status.state !== "ready";
+    };
+    window.jupiterAPI.onManagedUpdateStatus(renderUpdateStatus);
+    void window.jupiterAPI.getManagedUpdateStatus().then(renderUpdateStatus).catch(() => {});
+    checkUpdatesButton.addEventListener("click", async () => {
+        checkUpdatesButton.disabled = true;
+        try {
+            const result = await window.jupiterAPI.checkManagedUpdates();
+            if (!result?.success) throw new Error("Update check unavailable");
+        } catch {
+            updateStatusText.textContent = "Could not start the update check.";
+            checkUpdatesButton.disabled = false;
+        }
+    });
+    restartUpdateButton.addEventListener("click", async () => {
+        restartUpdateButton.disabled = true;
+        try {
+            const result = await window.jupiterAPI.relaunchForManagedUpdate();
+            if (result?.success) return;
+        } catch {}
+        restartUpdateButton.disabled = false;
+        updateStatusText.textContent = "Could not restart for the update.";
+    });
+}
 if (relaunchUpdateButton) {
     const showRelaunch = () => { relaunchUpdateButton.hidden = false; };
     window.jupiterAPI.onManagedUpdateReady(showRelaunch);

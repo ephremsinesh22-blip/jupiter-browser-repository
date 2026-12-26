@@ -15,6 +15,12 @@ contextBridge.exposeInMainWorld(
         onManagedUpdateReady: function (callback) {
             ipcRenderer.on("managed-update-ready", () => callback());
         },
+        onManagedUpdateStatus: function (callback) {
+            ipcRenderer.on("managed-update-status-changed", (_event, status) => callback(status));
+        },
+        checkManagedUpdates: async function () {
+            return await ipcRenderer.invoke("managed-update-check");
+        },
         relaunchForManagedUpdate: async function () {
             return await ipcRenderer.invoke("managed-update-relaunch");
         },

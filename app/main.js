@@ -16,6 +16,15 @@ const path = require("path");
 let managedUpdatesEnabled = false;
 let managedUpdater = null;
 let managedUpdateReady = false;
+let managedUpdateCheck = null;
+let managedUpdateStatus = { state: "unavailable", message: "Automatic updates are not available in this copy of Jupiter." };
+
+function setManagedUpdateStatus(state, message) {
+    managedUpdateStatus = { state, message };
+    if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) {
+        mainWindow.webContents.send("managed-update-status-changed", managedUpdateStatus);
+    }
+}
 
 async function initializeManagedUpdates() {
     if (!app.isPackaged || !fsSync.existsSync(path.join(process.resourcesPath, "app-update.yml"))) return;
@@ -33,6 +42,34 @@ async function initializeManagedUpdates() {
         // because the versionless release URL has no previous blockmap.
         autoUpdater.disableWebInstaller = true;
         autoUpdater.disableDifferentialDownload = true;
+        const updateError = error => {
+            console.warn("Jupiter update check:", error.message);
+            const code = typeof error.code === "string" ? ` (${error.code})` : "";
+            setManagedUpdateStatus("error", `Could not update${code}. Check your connection and try again.`);
+        };
+        autoUpdater.on("checking-for-update", () => setManagedUpdateStatus("checking", "Checking for updates…"));
+        autoUpdater.on("update-available", () => setManagedUpdateStatus("downloading", "Downloading the update…"));
+        autoUpdater.on("download-progress", progress => {
+            const percent = Math.max(0, Math.min(100, Math.floor(progress.percent || 0)));
+            if (managedUpdateStatus.message !== `Downloading the update… ${percent}%`) {
+                setManagedUpdateStatus("downloading", `Downloading the update… ${percent}%`);
+            }
+        });
+        autoUpdater.on("update-not-available", () => setManagedUpdateStatus("current", "Jupiter is up to date."));
+        autoUpdater.on("update-downloaded", () => {
+            managedUpdateReady = true;
+            setManagedUpdateStatus("ready", "Update downloaded. Restart Jupiter to install it.");
+            if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("managed-update-ready");
+            notify("Jupiter Browser", "An update is ready. Relaunch Jupiter to apply it, or close Jupiter when you are finished.");
+        });
+        autoUpdater.on("error", updateError);
+        managedUpdateCheck = () => {
+            if (managedUpdateReady || managedUpdateStatus.state === "downloading" || managedUpdateStatus.state === "checking") return;
+            void autoUpdater.checkForUpdates().catch(updateError);
+        };
+        setManagedUpdateStatus("idle", "Jupiter will check for updates shortly.");
+        setTimeout(managedUpdateCheck, 5000).unref();
+        setInterval(managedUpdateCheck, 60 * 60 * 1000).unref();
         const notify = (title, body) => {
             if (Notification.isSupported()) new Notification({ title, body }).show();
         };
@@ -43,18 +80,12 @@ async function initializeManagedUpdates() {
         await fs.mkdir(path.dirname(marker), { recursive: true });
         await fs.writeFile(marker, JSON.stringify({ version }), "utf8");
         if (previous && previous !== version) notify("Jupiter Browser", "Jupiter has updated.");
-        autoUpdater.on("update-downloaded", () => {
-            managedUpdateReady = true;
-            if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("managed-update-ready");
-            notify("Jupiter Browser", "An update is ready. Relaunch Jupiter to apply it, or close Jupiter when you are finished.");
-        });
-        autoUpdater.on("error", error => console.warn("Jupiter update check:", error.message));
-        const check = () => { void autoUpdater.checkForUpdates().catch(error => console.warn("Jupiter update check:", error.message)); };
-        setTimeout(check, 15000).unref();
-        setInterval(check, 6 * 60 * 60 * 1000).unref();
     } catch (error) {
-        managedUpdatesEnabled = false;
         console.warn("Jupiter could not initialize automatic updates:", error.message);
+        if (!managedUpdateCheck) {
+            managedUpdatesEnabled = false;
+            setManagedUpdateStatus("error", "Could not initialize automatic updates.");
+        }
     }
 }
 
@@ -2001,7 +2032,14 @@ ipcMain.handle("app-version", event => {
     return app.getVersion();
 });
 
-ipcMain.handle("managed-update-status", event => ({ ready: isTrustedAppFrame(event) && managedUpdateReady }));
+ipcMain.handle("managed-update-status", event => isTrustedAppFrame(event)
+    ? { ...managedUpdateStatus, ready: managedUpdateReady }
+    : { ready: false });
+ipcMain.handle("managed-update-check", event => {
+    if (!isTrustedAppFrame(event) || !managedUpdateCheck) return { success: false };
+    managedUpdateCheck();
+    return { success: true };
+});
 ipcMain.handle("managed-update-relaunch", event => {
     if (!isTrustedAppFrame(event) || !managedUpdateReady || !managedUpdater) return { success: false };
     setImmediate(() => managedUpdater.quitAndInstall(true, true));
