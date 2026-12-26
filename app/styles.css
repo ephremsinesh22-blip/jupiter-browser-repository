@@ -964,6 +964,12 @@ body {
     --preview-accent: #ff2bd6;
 }
 
+.theme-option[data-theme="copper"] {
+    --preview-surface: #f3e4d7;
+    --preview-bar: #47291f;
+    --preview-accent: #a34c27;
+}
+
 .theme-option[data-theme="red-spot"] {
     --preview-surface: #f4e8df;
     --preview-bar: #492b24;
@@ -2451,6 +2457,22 @@ body.theme-gx {
 /* =========================================================
    JUPITER AND GALILEAN MOON THEMES
    ========================================================= */
+
+body.theme-copper {
+    --background: #f3e4d7;
+    --home-background: #eddbca;
+    --text: #38251c;
+    --muted: #745648;
+    --border: #d6b9a3;
+    --button: #e8d2bf;
+    --hover: #dcbda5;
+    --input: #fff9f3;
+    --tab-bar: #47291f;
+    --tab: #644034;
+    --tab-text: #fff0df;
+    --card: #fbf0e5;
+    --accent: #a34c27;
+}
 
 body.theme-red-spot {
     --background: #f4e8df;
